@@ -1590,6 +1590,7 @@ export type Database = {
         Row: {
           appointment_date: string | null
           cancellation_reason: string | null
+          cancelled_at: string | null
           completed_at: string | null
           completion_notes: string | null
           comunicado_emitido: boolean
@@ -1635,6 +1636,7 @@ export type Database = {
         Insert: {
           appointment_date?: string | null
           cancellation_reason?: string | null
+          cancelled_at?: string | null
           completed_at?: string | null
           completion_notes?: string | null
           comunicado_emitido?: boolean
@@ -1680,6 +1682,7 @@ export type Database = {
         Update: {
           appointment_date?: string | null
           cancellation_reason?: string | null
+          cancelled_at?: string | null
           completed_at?: string | null
           completion_notes?: string | null
           comunicado_emitido?: boolean

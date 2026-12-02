@@ -87,6 +87,7 @@ interface ServiceDetailViewProps {
     completed_at?: string | null;
     started_at?: string | null;
     cancellation_reason?: string | null;
+    cancelled_at?: string | null;
     restituicao_status?: string | null;
     restituicao_valor?: number | null;
     restituicao_oficio?: string | null;
@@ -145,6 +146,12 @@ const fmtValor = (v: number | string | null | undefined) =>
 const fmtData = (d: string) => {
   const dt = new Date(d.replace(' ', 'T'));
   return isNaN(dt.getTime()) ? '' : format(dt, 'dd/MM/yyyy', { locale: ptBR });
+};
+
+const fmtDataHora = (d: string | null | undefined) => {
+  if (!d) return '';
+  const dt = new Date(d.replace(' ', 'T'));
+  return isNaN(dt.getTime()) ? '' : format(dt, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
 };
 
 export function ServiceDetailView({
@@ -242,6 +249,10 @@ export function ServiceDetailView({
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3">
           <p className="text-sm font-semibold text-destructive flex items-center gap-1.5">
             <Trash2 className="h-4 w-4" /> Atendimento cancelado
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            <span className="font-medium text-foreground">Cancelado em:</span>{' '}
+            {fmtDataHora(service.cancelled_at) || 'data não registrada'}
           </p>
           {service.cancellation_reason ? (
             <p className="text-sm text-muted-foreground mt-1">

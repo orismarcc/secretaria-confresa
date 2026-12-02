@@ -44,7 +44,7 @@ const ACTION_CFG: Record<string, { label: string; icon: any; cls: string }> = {
 
 const FIELD_LABEL: Record<string, string> = {
   status: 'Status', completed_at: 'Data de finalização', scheduled_date: 'Data agendada',
-  appointment_date: 'Data do compromisso', cancellation_reason: 'Motivo do cancelamento',
+  appointment_date: 'Data do compromisso', cancellation_reason: 'Motivo do cancelamento', cancelled_at: 'Data do cancelamento',
   purpose: 'Finalidade', notes: 'Observações', priority: 'Prioridade', worked_area: 'Área trabalhada',
   fuel_liters: 'Combustível (L)', worked_hours: 'Horas trabalhadas', operator_id: 'Operador',
   machinery_id: 'Maquinário', demand_type_id: 'Tipo de demanda', settlement_id: 'Assentamento',

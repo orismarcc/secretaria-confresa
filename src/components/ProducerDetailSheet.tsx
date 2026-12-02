@@ -496,7 +496,7 @@ export function ProducerDetailSheet({
                             </p>
                           ) : isCancelled ? (
                             <p className="text-xs font-semibold text-destructive mt-0.5">
-                              ✕ Cancelado{s.cancellation_reason ? `: ${s.cancellation_reason}` : ''}
+                              ✕ Cancelado{s.cancelled_at ? ` em ${new Date(s.cancelled_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às')}` : ''}{s.cancellation_reason ? `: ${s.cancellation_reason}` : ''}
                             </p>
                           ) : (
                             <p className="text-xs text-muted-foreground mt-0.5">
