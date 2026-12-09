@@ -118,6 +118,13 @@ export default function DashboardPage() {
     [services, exercicio],
   );
 
+  // Operador desativado some dos "Próximos" (os atendimentos continuam no banco e
+  // voltam se ele for reativado). Só esconde quando o operador é conhecido e inativo.
+  const operadoresInativos = useMemo(
+    () => new Set((operators as any[]).filter((o) => o.is_active === false).map((o) => o.id)),
+    [operators],
+  );
+
   // Estatísticas de atendimentos derivadas do cache de useServices (sem refetch).
   // Contagens de atendimentos seguem o exercício; produtores continua somando tudo.
   const stats = useMemo(() => ({
@@ -125,9 +132,9 @@ export default function DashboardPage() {
     pendingServices: scopedServices.filter((s: any) => s.status === 'pending').length,
     inProgressServices: scopedServices.filter((s: any) => s.status === 'in_progress').length,
     completedServices: scopedServices.filter((s: any) => s.status === 'completed').length,
-    proximoServices: scopedServices.filter((s: any) => s.status === 'proximo').length,
+    proximoServices: scopedServices.filter((s: any) => s.status === 'proximo' && !(s.operator_id && operadoresInativos.has(s.operator_id))).length,
     totalProducers: producerStats?.totalProducers ?? 0,
-  }), [scopedServices, producerStats]);
+  }), [scopedServices, producerStats, operadoresInativos]);
 
   const updatePositions = useUpdateServicePositions();
   const updateService = useUpdateService();
@@ -231,7 +238,7 @@ export default function DashboardPage() {
   // Only services with status 'proximo', sorted by position then scheduled_date
   const proximoServices = useMemo(() => {
     return services
-      .filter(s => s.status === 'proximo')
+      .filter(s => s.status === 'proximo' && !((s as any).operator_id && operadoresInativos.has((s as any).operator_id)))
       .sort((a, b) => {
         const posA = (a as any).position ?? 999999;
         const posB = (b as any).position ?? 999999;
@@ -239,7 +246,7 @@ export default function DashboardPage() {
         return new Date(a.scheduled_date + 'T12:00:00').getTime() -
                new Date(b.scheduled_date + 'T12:00:00').getTime();
       });
-  }, [services]);
+  }, [services, operadoresInativos]);
 
   // Agrupa os "próximos" por operador. Dentro de cada operador, atendimentos com
   // agendamento (appointment_date) têm prioridade por data; os demais seguem a
