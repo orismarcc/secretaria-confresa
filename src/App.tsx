@@ -26,7 +26,6 @@ import FieldServicesPage from "./pages/FieldServicesPage";
 import DAMPage from "./pages/DAMPage";
 import PatrimonyPage from "./pages/PatrimonyPage";
 import SEFAZPage from "./pages/SEFAZPage";
-import ImportSEFAZPage from "./pages/ImportSEFAZPage";
 import AuditPage from "./pages/AuditPage";
 import MaintenancePage from "./pages/MaintenancePage";
 import NotFound from "./pages/NotFound";
@@ -118,7 +117,6 @@ function AppRoutes() {
       <Route path="/associacoes/:id" element={<ProtectedRoute adminOnly><Suspense fallback={<Loading />}><AssociacaoPage /></Suspense></ProtectedRoute>} />
       <Route path="/patrimony" element={<ProtectedRoute adminOnly><PatrimonyPage /></ProtectedRoute>} />
       <Route path="/sefaz" element={<ProtectedRoute adminOnly><SEFAZPage /></ProtectedRoute>} />
-      <Route path="/import-sefaz" element={<ProtectedRoute adminOnly><ImportSEFAZPage /></ProtectedRoute>} />
       <Route path="/audit" element={<ProtectedRoute adminOnly><AuditPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute assistenteOk><SettingsPage /></ProtectedRoute>} />
 

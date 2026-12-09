@@ -8,11 +8,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 // Arquivos com exceção TEMPORÁRIA — cada um precisa de justificativa e prazo.
-const EXCECOES = new Set([
-  // Planilha SEFAZ 2026 embutida no código: remoção já decidida, aguardando
-  // autorização (junto com a limpeza do histórico e tornar o repo privado).
-  'src/data/sefaz2026Import.ts',
-]);
+const EXCECOES = new Set([]);
 
 const RAIZ = 'src';
 const EXT = /\.(ts|tsx|js|jsx|json|html|css|md)$/;
