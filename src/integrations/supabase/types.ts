@@ -10,24 +10,487 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
       app_counters: {
         Row: {
           key: string
+          secretaria_id: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           key: string
+          secretaria_id?: string
           value?: number
         }
         Update: {
           key?: string
+          secretaria_id?: string
           value?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_counters_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacao_atendimentos: {
+        Row: {
+          area_ha: number | null
+          associacao_id: string
+          combustivel_litros: number | null
+          created_at: string
+          created_by: string | null
+          data_atendimento: string
+          demand_type_id: string
+          horas: number | null
+          id: string
+          machinery_id: string | null
+          observacao: string | null
+          producer_id: string | null
+          produtor_nome: string | null
+          secretaria_id: string
+          settlement_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area_ha?: number | null
+          associacao_id: string
+          combustivel_litros?: number | null
+          created_at?: string
+          created_by?: string | null
+          data_atendimento: string
+          demand_type_id: string
+          horas?: number | null
+          id?: string
+          machinery_id?: string | null
+          observacao?: string | null
+          producer_id?: string | null
+          produtor_nome?: string | null
+          secretaria_id?: string
+          settlement_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          area_ha?: number | null
+          associacao_id?: string
+          combustivel_litros?: number | null
+          created_at?: string
+          created_by?: string | null
+          data_atendimento?: string
+          demand_type_id?: string
+          horas?: number | null
+          id?: string
+          machinery_id?: string | null
+          observacao?: string | null
+          producer_id?: string | null
+          produtor_nome?: string | null
+          secretaria_id?: string
+          settlement_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacao_atendimentos_associacao_id_fkey"
+            columns: ["associacao_id"]
+            isOneToOne: false
+            referencedRelation: "associacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_demand_type_id_fkey"
+            columns: ["demand_type_id"]
+            isOneToOne: false
+            referencedRelation: "demand_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_machinery_id_fkey"
+            columns: ["machinery_id"]
+            isOneToOne: false
+            referencedRelation: "machinery"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_producer_id_fkey"
+            columns: ["producer_id"]
+            isOneToOne: false
+            referencedRelation: "producers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_producer_id_fkey"
+            columns: ["producer_id"]
+            isOneToOne: false
+            referencedRelation: "producers_cpf_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_atendimentos_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "settlements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacao_cessoes: {
+        Row: {
+          associacao_id: string
+          created_at: string
+          created_by: string | null
+          data_cessao: string
+          data_devolucao: string | null
+          id: string
+          machinery_id: string
+          observacao: string | null
+          secretaria_id: string
+          termo_nome: string | null
+          termo_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          associacao_id: string
+          created_at?: string
+          created_by?: string | null
+          data_cessao: string
+          data_devolucao?: string | null
+          id?: string
+          machinery_id: string
+          observacao?: string | null
+          secretaria_id?: string
+          termo_nome?: string | null
+          termo_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          associacao_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_cessao?: string
+          data_devolucao?: string | null
+          id?: string
+          machinery_id?: string
+          observacao?: string | null
+          secretaria_id?: string
+          termo_nome?: string | null
+          termo_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacao_cessoes_associacao_id_fkey"
+            columns: ["associacao_id"]
+            isOneToOne: false
+            referencedRelation: "associacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_cessoes_machinery_id_fkey"
+            columns: ["machinery_id"]
+            isOneToOne: false
+            referencedRelation: "machinery"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_cessoes_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacao_checklist_itens: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          codigo: string | null
+          como_obter: string | null
+          created_at: string
+          descricao: string | null
+          id: string
+          link_oficial: string | null
+          nome: string
+          obrigatorio: boolean
+          ordem: number
+          secretaria_id: string
+          tem_validade: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          categoria: string
+          codigo?: string | null
+          como_obter?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          link_oficial?: string | null
+          nome: string
+          obrigatorio?: boolean
+          ordem?: number
+          secretaria_id?: string
+          tem_validade?: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          codigo?: string | null
+          como_obter?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          link_oficial?: string | null
+          nome?: string
+          obrigatorio?: boolean
+          ordem?: number
+          secretaria_id?: string
+          tem_validade?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacao_checklist_itens_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacao_dispensas: {
+        Row: {
+          associacao_id: string
+          created_at: string
+          criado_por: string | null
+          item_id: string
+          motivo: string
+          secretaria_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          associacao_id: string
+          created_at?: string
+          criado_por?: string | null
+          item_id: string
+          motivo: string
+          secretaria_id?: string
+        }
+        Update: {
+          associacao_id?: string
+          created_at?: string
+          criado_por?: string | null
+          item_id?: string
+          motivo?: string
+          secretaria_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacao_dispensas_associacao_id_fkey"
+            columns: ["associacao_id"]
+            isOneToOne: false
+            referencedRelation: "associacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_dispensas_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "associacao_checklist_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_dispensas_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacao_documentos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          arquivo_tamanho: number | null
+          associacao_id: string
+          created_at: string
+          data_emissao: string | null
+          data_validade: string | null
+          enviado_por: string | null
+          id: string
+          item_id: string | null
+          numero: string | null
+          observacao: string | null
+          secretaria_id: string
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          associacao_id: string
+          created_at?: string
+          data_emissao?: string | null
+          data_validade?: string | null
+          enviado_por?: string | null
+          id?: string
+          item_id?: string | null
+          numero?: string | null
+          observacao?: string | null
+          secretaria_id?: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          associacao_id?: string
+          created_at?: string
+          data_emissao?: string | null
+          data_validade?: string | null
+          enviado_por?: string | null
+          id?: string
+          item_id?: string | null
+          numero?: string | null
+          observacao?: string | null
+          secretaria_id?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacao_documentos_associacao_id_fkey"
+            columns: ["associacao_id"]
+            isOneToOne: false
+            referencedRelation: "associacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_documentos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "associacao_checklist_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacao_documentos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      associacoes: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          created_by: string | null
+          data_fundacao: string | null
+          email: string | null
+          endereco: string | null
+          id: string
+          mandato_fim: string | null
+          mandato_inicio: string | null
+          nome: string
+          numero_associados: number | null
+          observacoes: string | null
+          presidente_nome: string | null
+          presidente_telefone: string | null
+          secretaria_id: string
+          settlement_id: string | null
+          sigla: string | null
+          situacao: string
+          telefone: string | null
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_fundacao?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          mandato_fim?: string | null
+          mandato_inicio?: string | null
+          nome: string
+          numero_associados?: number | null
+          observacoes?: string | null
+          presidente_nome?: string | null
+          presidente_telefone?: string | null
+          secretaria_id?: string
+          settlement_id?: string | null
+          sigla?: string | null
+          situacao?: string
+          telefone?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_fundacao?: string | null
+          email?: string | null
+          endereco?: string | null
+          id?: string
+          mandato_fim?: string | null
+          mandato_inicio?: string | null
+          nome?: string
+          numero_associados?: number | null
+          observacoes?: string | null
+          presidente_nome?: string | null
+          presidente_telefone?: string | null
+          secretaria_id?: string
+          settlement_id?: string | null
+          sigla?: string | null
+          situacao?: string
+          telefone?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "associacoes_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "associacoes_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "settlements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       audit_log: {
         Row: {
@@ -39,8 +502,10 @@ export type Database = {
           new_data: Json | null
           old_data: Json | null
           record_id: string | null
+          secretaria_id: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -50,6 +515,7 @@ export type Database = {
           new_data?: Json | null
           old_data?: Json | null
           record_id?: string | null
+          secretaria_id?: string
           table_name: string
         }
         Update: {
@@ -61,30 +527,87 @@ export type Database = {
           new_data?: Json | null
           old_data?: Json | null
           record_id?: string | null
+          secretaria_id?: string
           table_name?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      backup_correcoes_atendimentos: {
+        Row: {
+          correcao: string
+          dados_antigos: NonNullable<Json>
+          feito_em: string
+          registro_id: string
+          secretaria_id: string
+          tabela: string
+        }
+        ComputedFields: never
+        Insert: {
+          correcao: string
+          dados_antigos: NonNullable<Json>
+          feito_em?: string
+          registro_id: string
+          secretaria_id?: string
+          tabela: string
+        }
+        Update: {
+          correcao?: string
+          dados_antigos?: NonNullable<Json>
+          feito_em?: string
+          registro_id?: string
+          secretaria_id?: string
+          tabela?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_correcoes_atendimentos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       backup_grade_pa_maquina: {
         Row: {
           backed_up_at: string
           old_machinery_id: string | null
           old_operator_id: string | null
+          secretaria_id: string
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string
           old_machinery_id?: string | null
           old_operator_id?: string | null
+          secretaria_id?: string
           service_id: string
         }
         Update: {
           backed_up_at?: string
           old_machinery_id?: string | null
           old_operator_id?: string | null
+          secretaria_id?: string
           service_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "backup_grade_pa_maquina_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       backup_localizacao_produtor: {
         Row: {
@@ -93,13 +616,16 @@ export type Database = {
           backed_up_at: string
           old_latitude: number | null
           old_longitude: number | null
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           alvo: string
           alvo_id: string
           backed_up_at?: string
           old_latitude?: number | null
           old_longitude?: number | null
+          secretaria_id?: string
         }
         Update: {
           alvo?: string
@@ -107,64 +633,133 @@ export type Database = {
           backed_up_at?: string
           old_latitude?: number | null
           old_longitude?: number | null
+          secretaria_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "backup_localizacao_produtor_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      backup_pa_sao_vicente: {
+        Row: {
+          dados_antigos: NonNullable<Json>
+          feito_em: string
+          registro_id: string
+          secretaria_id: string
+          tabela: string
+        }
+        ComputedFields: never
+        Insert: {
+          dados_antigos: NonNullable<Json>
+          feito_em?: string
+          registro_id: string
+          secretaria_id?: string
+          tabela: string
+        }
+        Update: {
+          dados_antigos?: NonNullable<Json>
+          feito_em?: string
+          registro_id?: string
+          secretaria_id?: string
+          tabela?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_pa_sao_vicente_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       backup_pc_area_05: {
         Row: {
           backed_up_at: string
           old_worked_area: number | null
+          secretaria_id: string
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string
           old_worked_area?: number | null
+          secretaria_id?: string
           service_id: string
         }
         Update: {
           backed_up_at?: string
           old_worked_area?: number | null
+          secretaria_id?: string
           service_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "backup_pc_area_05_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       backup_pc_xavante_antoniel: {
         Row: {
           backed_up_at: string
           old_machinery_id: string | null
           old_operator_id: string | null
+          secretaria_id: string
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string
           old_machinery_id?: string | null
           old_operator_id?: string | null
+          secretaria_id?: string
           service_id: string
         }
         Update: {
           backed_up_at?: string
           old_machinery_id?: string | null
           old_operator_id?: string | null
+          secretaria_id?: string
           service_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "backup_pc_xavante_antoniel_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       backup_unificacao_produtores: {
         Row: {
           desfeito_em: string | null
           id: string
           manter_id: string
-          movidos: Json
-          removido: Json
+          movidos: NonNullable<Json>
+          removido: NonNullable<Json>
+          secretaria_id: string
           unificado_em: string
           unificado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           desfeito_em?: string | null
           id?: string
           manter_id: string
-          movidos: Json
-          removido: Json
+          movidos: NonNullable<Json>
+          removido: NonNullable<Json>
+          secretaria_id?: string
           unificado_em?: string
           unificado_por?: string | null
         }
@@ -172,12 +767,54 @@ export type Database = {
           desfeito_em?: string | null
           id?: string
           manter_id?: string
-          movidos?: Json
-          removido?: Json
+          movidos?: NonNullable<Json>
+          removido?: NonNullable<Json>
+          secretaria_id?: string
           unificado_em?: string
           unificado_por?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "backup_unificacao_produtores_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      backup_unificar_calcario: {
+        Row: {
+          dados_antigos: NonNullable<Json>
+          feito_em: string
+          registro_id: string
+          secretaria_id: string
+          tabela: string
+        }
+        ComputedFields: never
+        Insert: {
+          dados_antigos: NonNullable<Json>
+          feito_em?: string
+          registro_id: string
+          secretaria_id?: string
+          tabela: string
+        }
+        Update: {
+          dados_antigos?: NonNullable<Json>
+          feito_em?: string
+          registro_id?: string
+          secretaria_id?: string
+          tabela?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_unificar_calcario_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       condutores: {
         Row: {
@@ -191,9 +828,11 @@ export type Database = {
           matricula: string | null
           name: string
           operator_id: string | null
+          secretaria_id: string
           telefone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cnh_categoria?: string | null
           cnh_numero?: string | null
@@ -205,6 +844,7 @@ export type Database = {
           matricula?: string | null
           name: string
           operator_id?: string | null
+          secretaria_id?: string
           telefone?: string | null
           updated_at?: string
         }
@@ -219,38 +859,50 @@ export type Database = {
           matricula?: string | null
           name?: string
           operator_id?: string | null
+          secretaria_id?: string
           telefone?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "condutores_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deliveries: {
         Row: {
           completed_at: string | null
           created_at: string | null
           created_by: string | null
-          delivery_date_end: string
-          delivery_date_start: string
+          delivery_date_end: string | null
+          delivery_date_start: string | null
           demand_type_id: string
           id: string
           notes: string | null
           producer_id: string
           quantity: number
+          secretaria_id: string
           settlement_id: string | null
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
           created_by?: string | null
-          delivery_date_end: string
-          delivery_date_start: string
+          delivery_date_end?: string | null
+          delivery_date_start?: string | null
           demand_type_id: string
           id?: string
           notes?: string | null
           producer_id: string
           quantity: number
+          secretaria_id?: string
           settlement_id?: string | null
           status?: string
           updated_at?: string | null
@@ -259,13 +911,14 @@ export type Database = {
           completed_at?: string | null
           created_at?: string | null
           created_by?: string | null
-          delivery_date_end?: string
-          delivery_date_start?: string
+          delivery_date_end?: string | null
+          delivery_date_start?: string | null
           demand_type_id?: string
           id?: string
           notes?: string | null
           producer_id?: string
           quantity?: number
+          secretaria_id?: string
           settlement_id?: string | null
           status?: string
           updated_at?: string | null
@@ -300,10 +953,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "deliveries_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "deliveries_settlement_id_fkey"
             columns: ["settlement_id"]
             isOneToOne: false
             referencedRelation: "settlements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_documents: {
+        Row: {
+          created_at: string
+          delivery_id: string
+          file_name: string
+          file_path: string
+          id: string
+          mime_type: string
+          secretaria_id: string
+          size_bytes: number | null
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_id: string
+          file_name: string
+          file_path: string
+          id?: string
+          mime_type: string
+          secretaria_id?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          delivery_id?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          mime_type?: string
+          secretaria_id?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_documents_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_documents_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -315,13 +1027,16 @@ export type Database = {
           id: string
           lot_id: string
           quantity: number
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_id: string
           id?: string
           lot_id: string
           quantity: number
+          secretaria_id?: string
         }
         Update: {
           created_at?: string
@@ -329,6 +1044,7 @@ export type Database = {
           id?: string
           lot_id?: string
           quantity?: number
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -352,6 +1068,13 @@ export type Database = {
             referencedRelation: "delivery_lots"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "delivery_items_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       delivery_lots: {
@@ -366,10 +1089,14 @@ export type Database = {
           name: string
           notes: string | null
           responsible_technician_id: string | null
+          secretaria_id: string
           supplier: string | null
+          termo_objeto: string | null
           unit: string
           updated_at: string
+          usa_termo_padrao: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -381,9 +1108,12 @@ export type Database = {
           name: string
           notes?: string | null
           responsible_technician_id?: string | null
+          secretaria_id?: string
           supplier?: string | null
+          termo_objeto?: string | null
           unit?: string
           updated_at?: string
+          usa_termo_padrao?: boolean
         }
         Update: {
           created_at?: string
@@ -396,9 +1126,12 @@ export type Database = {
           name?: string
           notes?: string | null
           responsible_technician_id?: string | null
+          secretaria_id?: string
           supplier?: string | null
+          termo_objeto?: string | null
           unit?: string
           updated_at?: string
+          usa_termo_padrao?: boolean
         }
         Relationships: [
           {
@@ -422,6 +1155,13 @@ export type Database = {
             referencedRelation: "responsible_technicians"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "delivery_lots_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       demand_types: {
@@ -434,8 +1174,10 @@ export type Database = {
           is_active: boolean | null
           name: string
           operation_type: string | null
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           charges_fuel_by_distance?: boolean | null
@@ -445,6 +1187,7 @@ export type Database = {
           is_active?: boolean | null
           name: string
           operation_type?: string | null
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -456,9 +1199,18 @@ export type Database = {
           is_active?: boolean | null
           name?: string
           operation_type?: string | null
+          secretaria_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "demand_types_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       driver_licenses: {
         Row: {
@@ -466,14 +1218,17 @@ export type Database = {
           created_at: string
           numero: string | null
           operator_id: string
+          secretaria_id: string
           updated_at: string
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           categoria?: string | null
           created_at?: string
           numero?: string | null
           operator_id: string
+          secretaria_id?: string
           updated_at?: string
           validade?: string | null
         }
@@ -482,10 +1237,19 @@ export type Database = {
           created_at?: string
           numero?: string | null
           operator_id?: string
+          secretaria_id?: string
           updated_at?: string
           validade?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "driver_licenses_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       fleet_documents: {
         Row: {
@@ -497,9 +1261,11 @@ export type Database = {
           id: string
           machinery_id: string
           responsavel: string | null
+          secretaria_id: string
           updated_at: string
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -509,6 +1275,7 @@ export type Database = {
           id?: string
           machinery_id: string
           responsavel?: string | null
+          secretaria_id?: string
           updated_at?: string
           validade?: string | null
         }
@@ -521,6 +1288,7 @@ export type Database = {
           id?: string
           machinery_id?: string
           responsavel?: string | null
+          secretaria_id?: string
           updated_at?: string
           validade?: string | null
         }
@@ -530,6 +1298,13 @@ export type Database = {
             columns: ["machinery_id"]
             isOneToOne: false
             referencedRelation: "machinery"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fleet_documents_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -542,8 +1317,10 @@ export type Database = {
           id: string
           liters: number
           reference_month: string
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -551,6 +1328,7 @@ export type Database = {
           id?: string
           liters?: number
           reference_month: string
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -560,22 +1338,34 @@ export type Database = {
           id?: string
           liters?: number
           reference_month?: string
+          secretaria_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fuel_usage_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       glebas: {
         Row: {
           created_at: string | null
           id: string
           name: string
+          secretaria_id: string
           settlement_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
           name: string
+          secretaria_id?: string
           settlement_id: string
           updated_at?: string | null
         }
@@ -583,10 +1373,18 @@ export type Database = {
           created_at?: string | null
           id?: string
           name?: string
+          secretaria_id?: string
           settlement_id?: string
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "glebas_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "glebas_settlement_id_fkey"
             columns: ["settlement_id"]
@@ -601,13 +1399,16 @@ export type Database = {
           created_at: string | null
           id: string
           name: string
+          secretaria_id: string
           settlement_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
           name: string
+          secretaria_id?: string
           settlement_id: string
           updated_at?: string
         }
@@ -615,10 +1416,18 @@ export type Database = {
           created_at?: string | null
           id?: string
           name?: string
+          secretaria_id?: string
           settlement_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "locations_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "locations_settlement_id_fkey"
             columns: ["settlement_id"]
@@ -639,12 +1448,14 @@ export type Database = {
           name: string
           patrimony_id: string | null
           patrimony_number: string | null
+          secretaria_id: string
           updated_at: string
           vinculo: string
           vinculo_fim: string | null
           vinculo_inicio: string | null
           vinculo_origem: string | null
         }
+        ComputedFields: never
         Insert: {
           chassis?: string | null
           created_at?: string | null
@@ -655,6 +1466,7 @@ export type Database = {
           name: string
           patrimony_id?: string | null
           patrimony_number?: string | null
+          secretaria_id?: string
           updated_at?: string
           vinculo?: string
           vinculo_fim?: string | null
@@ -671,13 +1483,29 @@ export type Database = {
           name?: string
           patrimony_id?: string | null
           patrimony_number?: string | null
+          secretaria_id?: string
           updated_at?: string
           vinculo?: string
           vinculo_fim?: string | null
           vinculo_inicio?: string | null
           vinculo_origem?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "machinery_patrimony_id_fkey"
+            columns: ["patrimony_id"]
+            isOneToOne: false
+            referencedRelation: "patrimony"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machinery_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       machinery_maintenance: {
         Row: {
@@ -690,9 +1518,11 @@ export type Database = {
           id: string
           machinery_id: string
           operator_id: string | null
+          secretaria_id: string
           started_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost?: number | null
           created_at?: string
@@ -703,6 +1533,7 @@ export type Database = {
           id?: string
           machinery_id: string
           operator_id?: string | null
+          secretaria_id?: string
           started_at: string
           updated_at?: string
         }
@@ -716,6 +1547,7 @@ export type Database = {
           id?: string
           machinery_id?: string
           operator_id?: string | null
+          secretaria_id?: string
           started_at?: string
           updated_at?: string
         }
@@ -725,6 +1557,13 @@ export type Database = {
             columns: ["machinery_id"]
             isOneToOne: false
             referencedRelation: "machinery"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machinery_maintenance_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -742,8 +1581,10 @@ export type Database = {
           price_per_liter: number | null
           receipt_path: string | null
           refueled_at: string
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -756,6 +1597,7 @@ export type Database = {
           price_per_liter?: number | null
           receipt_path?: string | null
           refueled_at?: string
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -770,6 +1612,7 @@ export type Database = {
           price_per_liter?: number | null
           receipt_path?: string | null
           refueled_at?: string
+          secretaria_id?: string
           updated_at?: string
         }
         Relationships: [
@@ -778,6 +1621,13 @@ export type Database = {
             columns: ["machinery_id"]
             isOneToOne: false
             referencedRelation: "machinery"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machinery_refuels_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -801,12 +1651,14 @@ export type Database = {
           orgao_autuador: string | null
           placa: string | null
           pontos: number | null
+          secretaria_id: string
           status: string
           termo_id: string | null
           updated_at: string
           valor: number | null
           viagem_id: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_infracao?: string | null
           condutor_id?: string | null
@@ -825,6 +1677,7 @@ export type Database = {
           orgao_autuador?: string | null
           placa?: string | null
           pontos?: number | null
+          secretaria_id?: string
           status?: string
           termo_id?: string | null
           updated_at?: string
@@ -849,6 +1702,7 @@ export type Database = {
           orgao_autuador?: string | null
           placa?: string | null
           pontos?: number | null
+          secretaria_id?: string
           status?: string
           termo_id?: string | null
           updated_at?: string
@@ -871,6 +1725,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "multas_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "multas_termo_id_fkey"
             columns: ["termo_id"]
             isOneToOne: false
@@ -886,21 +1747,231 @@ export type Database = {
           },
         ]
       }
+      oficio_arquivos: {
+        Row: {
+          acao: string
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tamanho: number | null
+          enviado_em: string
+          enviado_por: string | null
+          id: string
+          motivo: string | null
+          oficio_id: string
+          secretaria_id: string
+          versao: number
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tamanho?: number | null
+          enviado_em?: string
+          enviado_por?: string | null
+          id?: string
+          motivo?: string | null
+          oficio_id: string
+          secretaria_id?: string
+          versao: number
+        }
+        Update: {
+          acao?: string
+          arquivo_nome?: string
+          arquivo_path?: string
+          arquivo_tamanho?: number | null
+          enviado_em?: string
+          enviado_por?: string | null
+          id?: string
+          motivo?: string | null
+          oficio_id?: string
+          secretaria_id?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oficio_arquivos_oficio_id_fkey"
+            columns: ["oficio_id"]
+            isOneToOne: false
+            referencedRelation: "oficios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oficio_arquivos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oficio_modelos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          arquivo_tamanho: number | null
+          ativo: boolean
+          categoria: string
+          conteudo_html: string | null
+          created_at: string
+          created_by: string | null
+          descricao: string | null
+          finalidade: string | null
+          id: string
+          nome: string
+          secretaria_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          ativo?: boolean
+          categoria: string
+          conteudo_html?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          finalidade?: string | null
+          id?: string
+          nome: string
+          secretaria_id?: string
+          updated_at?: string
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          ativo?: boolean
+          categoria?: string
+          conteudo_html?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          finalidade?: string | null
+          id?: string
+          nome?: string
+          secretaria_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oficio_modelos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oficios: {
+        Row: {
+          ano: number
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          arquivo_tamanho: number | null
+          arquivo_versao: number
+          assunto: string
+          categoria: string
+          conteudo_atualizado_em: string | null
+          conteudo_html: string | null
+          created_at: string
+          created_by: string | null
+          data_oficio: string
+          descricao: string | null
+          destinatario: string
+          id: string
+          modelo_id: string | null
+          numero: number
+          secretaria_id: string
+          situacao: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          arquivo_versao?: number
+          assunto: string
+          categoria: string
+          conteudo_atualizado_em?: string | null
+          conteudo_html?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_oficio: string
+          descricao?: string | null
+          destinatario: string
+          id?: string
+          modelo_id?: string | null
+          numero: number
+          secretaria_id?: string
+          situacao?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ano?: number
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          arquivo_tamanho?: number | null
+          arquivo_versao?: number
+          assunto?: string
+          categoria?: string
+          conteudo_atualizado_em?: string | null
+          conteudo_html?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_oficio?: string
+          descricao?: string | null
+          destinatario?: string
+          id?: string
+          modelo_id?: string | null
+          numero?: number
+          secretaria_id?: string
+          situacao?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oficios_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "oficio_modelos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oficios_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       operator_demand_types: {
         Row: {
           created_at: string | null
           demand_type_id: string
           operator_id: string
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           demand_type_id: string
           operator_id: string
+          secretaria_id?: string
         }
         Update: {
           created_at?: string | null
           demand_type_id?: string
           operator_id?: string
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -910,6 +1981,13 @@ export type Database = {
             referencedRelation: "demand_types"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "operator_demand_types_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       operator_glebas: {
@@ -917,16 +1995,20 @@ export type Database = {
           created_at: string | null
           gleba_id: string
           operator_id: string
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           gleba_id: string
           operator_id: string
+          secretaria_id?: string
         }
         Update: {
           created_at?: string | null
           gleba_id?: string
           operator_id?: string
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -936,6 +2018,13 @@ export type Database = {
             referencedRelation: "glebas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "operator_glebas_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       operator_machinery: {
@@ -943,16 +2032,20 @@ export type Database = {
           created_at: string | null
           machinery_id: string
           operator_id: string
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           machinery_id: string
           operator_id: string
+          secretaria_id?: string
         }
         Update: {
           created_at?: string | null
           machinery_id?: string
           operator_id?: string
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -962,25 +2055,43 @@ export type Database = {
             referencedRelation: "machinery"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "operator_machinery_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       operator_settlements: {
         Row: {
           created_at: string | null
           operator_id: string
+          secretaria_id: string
           settlement_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           operator_id: string
+          secretaria_id?: string
           settlement_id: string
         }
         Update: {
           created_at?: string | null
           operator_id?: string
+          secretaria_id?: string
           settlement_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "operator_settlements_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "operator_settlements_settlement_id_fkey"
             columns: ["settlement_id"]
@@ -1013,10 +2124,12 @@ export type Database = {
           patrimony_number_state: string | null
           responsible_name: string | null
           responsible_phone: string | null
+          secretaria_id: string
           updated_at: string
           value: number | null
           written_off: boolean
         }
+        ComputedFields: never
         Insert: {
           acquisition_date?: string | null
           category?: string | null
@@ -1039,6 +2152,7 @@ export type Database = {
           patrimony_number_state?: string | null
           responsible_name?: string | null
           responsible_phone?: string | null
+          secretaria_id?: string
           updated_at?: string
           value?: number | null
           written_off?: boolean
@@ -1065,11 +2179,20 @@ export type Database = {
           patrimony_number_state?: string | null
           responsible_name?: string | null
           responsible_phone?: string | null
+          secretaria_id?: string
           updated_at?: string
           value?: number | null
           written_off?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "patrimony_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       patrimony_transfers: {
         Row: {
@@ -1082,8 +2205,10 @@ export type Database = {
           patrimony_id: string
           responsible_name: string | null
           responsible_phone: string | null
+          secretaria_id: string
           transferred_at: string
         }
+        ComputedFields: never
         Insert: {
           condition?: string | null
           created_at?: string | null
@@ -1094,6 +2219,7 @@ export type Database = {
           patrimony_id: string
           responsible_name?: string | null
           responsible_phone?: string | null
+          secretaria_id?: string
           transferred_at: string
         }
         Update: {
@@ -1106,6 +2232,7 @@ export type Database = {
           patrimony_id?: string
           responsible_name?: string | null
           responsible_phone?: string | null
+          secretaria_id?: string
           transferred_at?: string
         }
         Relationships: [
@@ -1116,6 +2243,13 @@ export type Database = {
             referencedRelation: "patrimony"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "patrimony_transfers_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       producer_demands: {
@@ -1124,18 +2258,22 @@ export type Database = {
           demand_type_id: string
           id: string
           producer_id: string
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           demand_type_id: string
           id?: string
           producer_id: string
+          secretaria_id?: string
         }
         Update: {
           created_at?: string | null
           demand_type_id?: string
           id?: string
           producer_id?: string
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -1159,6 +2297,13 @@ export type Database = {
             referencedRelation: "producers_cpf_view"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "producer_demands_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       producer_properties: {
@@ -1171,9 +2316,11 @@ export type Database = {
           longitude: number | null
           name: string | null
           producer_id: string
+          secretaria_id: string
           settlement_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           gleba_id?: string | null
@@ -1183,6 +2330,7 @@ export type Database = {
           longitude?: number | null
           name?: string | null
           producer_id: string
+          secretaria_id?: string
           settlement_id: string
           updated_at?: string
         }
@@ -1195,6 +2343,7 @@ export type Database = {
           longitude?: number | null
           name?: string | null
           producer_id?: string
+          secretaria_id?: string
           settlement_id?: string
           updated_at?: string
         }
@@ -1221,10 +2370,86 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "producer_properties_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "producer_properties_settlement_id_fkey"
             columns: ["settlement_id"]
             isOneToOne: false
             referencedRelation: "settlements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      producer_property_photos: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          mime_type: string
+          producer_id: string
+          property_id: string | null
+          secretaria_id: string
+          size_bytes: number | null
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          mime_type: string
+          producer_id: string
+          property_id?: string | null
+          secretaria_id?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          mime_type?: string
+          producer_id?: string
+          property_id?: string | null
+          secretaria_id?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "producer_property_photos_producer_id_fkey"
+            columns: ["producer_id"]
+            isOneToOne: false
+            referencedRelation: "producers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producer_property_photos_producer_id_fkey"
+            columns: ["producer_id"]
+            isOneToOne: false
+            referencedRelation: "producers_cpf_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producer_property_photos_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "producer_properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producer_property_photos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -1246,9 +2471,11 @@ export type Database = {
           phone: string | null
           property_name: string | null
           property_size: number | null
+          secretaria_id: string
           settlement_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           caf?: string | null
           cpf: string
@@ -1265,6 +2492,7 @@ export type Database = {
           phone?: string | null
           property_name?: string | null
           property_size?: number | null
+          secretaria_id?: string
           settlement_id?: string | null
           updated_at?: string
         }
@@ -1284,6 +2512,7 @@ export type Database = {
           phone?: string | null
           property_name?: string | null
           property_size?: number | null
+          secretaria_id?: string
           settlement_id?: string | null
           updated_at?: string
         }
@@ -1300,6 +2529,13 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producers_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
           {
@@ -1320,8 +2556,10 @@ export type Database = {
           id: string
           job_title: string | null
           name: string
+          secretaria_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           cpf?: string | null
@@ -1330,6 +2568,7 @@ export type Database = {
           id: string
           job_title?: string | null
           name: string
+          secretaria_id?: string
           updated_at?: string | null
         }
         Update: {
@@ -1340,9 +2579,18 @@ export type Database = {
           id?: string
           job_title?: string | null
           name?: string
+          secretaria_id?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -1351,14 +2599,17 @@ export type Database = {
           endpoint: string
           id: string
           p256dh: string
+          secretaria_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string | null
           endpoint: string
           id?: string
           p256dh: string
+          secretaria_id?: string
           user_id: string
         }
         Update: {
@@ -1367,9 +2618,17 @@ export type Database = {
           endpoint?: string
           id?: string
           p256dh?: string
+          secretaria_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_subscriptions_user_id_fkey"
             columns: ["user_id"]
@@ -1389,8 +2648,10 @@ export type Database = {
           is_active: boolean
           name: string
           photo_url: string | null
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           cpf?: string | null
@@ -1400,6 +2661,7 @@ export type Database = {
           is_active?: boolean
           name: string
           photo_url?: string | null
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -1411,7 +2673,47 @@ export type Database = {
           is_active?: boolean
           name?: string
           photo_url?: string | null
+          secretaria_id?: string
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responsible_technicians_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      secretarias: {
+        Row: {
+          ativa: boolean
+          cidade: string
+          created_at: string
+          id: string
+          nome: string
+          padrao: boolean
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          cidade: string
+          created_at?: string
+          id?: string
+          nome: string
+          padrao?: boolean
+          slug: string
+        }
+        Update: {
+          ativa?: boolean
+          cidade?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          padrao?: boolean
+          slug?: string
         }
         Relationships: []
       }
@@ -1423,9 +2725,11 @@ export type Database = {
           id: string
           mes: string
           mime_type: string
+          secretaria_id: string
           size_bytes: number | null
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -1433,6 +2737,7 @@ export type Database = {
           id?: string
           mes: string
           mime_type: string
+          secretaria_id?: string
           size_bytes?: number | null
           uploaded_by?: string | null
         }
@@ -1443,10 +2748,19 @@ export type Database = {
           id?: string
           mes?: string
           mime_type?: string
+          secretaria_id?: string
           size_bytes?: number | null
           uploaded_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sefaz_comprovantes_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sefaz_producers: {
         Row: {
@@ -1457,10 +2771,12 @@ export type Database = {
           location: string | null
           name: string
           phone: string | null
+          secretaria_id: string
           settlement: string | null
           settlement_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cpf?: string | null
           cpf_encrypted?: string | null
@@ -1469,6 +2785,7 @@ export type Database = {
           location?: string | null
           name: string
           phone?: string | null
+          secretaria_id?: string
           settlement?: string | null
           settlement_id?: string | null
           updated_at?: string
@@ -1481,11 +2798,19 @@ export type Database = {
           location?: string | null
           name?: string
           phone?: string | null
+          secretaria_id?: string
           settlement?: string | null
           settlement_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sefaz_producers_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sefaz_producers_settlement_id_fkey"
             columns: ["settlement_id"]
@@ -1500,16 +2825,19 @@ export type Database = {
           created_at: string | null
           id: string
           notes: string | null
+          secretaria_id: string
           sefaz_producer_id: string
           service_date: string
           service_type: string
           signed_list: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
           notes?: string | null
+          secretaria_id?: string
           sefaz_producer_id: string
           service_date?: string
           service_type: string
@@ -1520,6 +2848,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           notes?: string | null
+          secretaria_id?: string
           sefaz_producer_id?: string
           service_date?: string
           service_type?: string
@@ -1527,6 +2856,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sefaz_services_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sefaz_services_sefaz_producer_id_fkey"
             columns: ["sefaz_producer_id"]
@@ -1547,9 +2883,11 @@ export type Database = {
           longitude: number | null
           note: string | null
           odometer_km: number | null
+          secretaria_id: string
           service_id: string
           storage_path: string | null
         }
+        ComputedFields: never
         Insert: {
           accuracy_m?: number | null
           captured_at?: string | null
@@ -1560,6 +2898,7 @@ export type Database = {
           longitude?: number | null
           note?: string | null
           odometer_km?: number | null
+          secretaria_id?: string
           service_id: string
           storage_path?: string | null
         }
@@ -1573,10 +2912,18 @@ export type Database = {
           longitude?: number | null
           note?: string | null
           odometer_km?: number | null
+          secretaria_id?: string
           service_id?: string
           storage_path?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "service_photos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "service_photos_service_id_fkey"
             columns: ["service_id"]
@@ -1602,6 +2949,7 @@ export type Database = {
           dam_paid_at: string | null
           dam_receipt_url: string | null
           dam_value: number | null
+          delivered_at: string | null
           demand_type_id: string
           distance_km: number | null
           fuel_consumption_per_km: number | null
@@ -1613,6 +2961,7 @@ export type Database = {
           limestone_paid: boolean | null
           limestone_quantity: number | null
           loaded_at: string | null
+          loading_order_url: string | null
           location_id: string | null
           longitude: number | null
           machinery_id: string | null
@@ -1624,7 +2973,16 @@ export type Database = {
           property_id: string | null
           purpose: string | null
           responsible_technician_id: string | null
+          restituicao_confirmada_em: string | null
+          restituicao_confirmada_por: string | null
+          restituicao_motivo: string | null
+          restituicao_oficio: string | null
+          restituicao_oficio_id: string | null
+          restituicao_solicitada_em: string | null
+          restituicao_status: string | null
+          restituicao_valor: number | null
           scheduled_date: string
+          secretaria_id: string
           settlement_id: string | null
           started_at: string | null
           status: string
@@ -1633,6 +2991,7 @@ export type Database = {
           worked_area: number | null
           worked_hours: number | null
         }
+        ComputedFields: never
         Insert: {
           appointment_date?: string | null
           cancellation_reason?: string | null
@@ -1648,6 +3007,7 @@ export type Database = {
           dam_paid_at?: string | null
           dam_receipt_url?: string | null
           dam_value?: number | null
+          delivered_at?: string | null
           demand_type_id: string
           distance_km?: number | null
           fuel_consumption_per_km?: number | null
@@ -1659,6 +3019,7 @@ export type Database = {
           limestone_paid?: boolean | null
           limestone_quantity?: number | null
           loaded_at?: string | null
+          loading_order_url?: string | null
           location_id?: string | null
           longitude?: number | null
           machinery_id?: string | null
@@ -1670,7 +3031,16 @@ export type Database = {
           property_id?: string | null
           purpose?: string | null
           responsible_technician_id?: string | null
+          restituicao_confirmada_em?: string | null
+          restituicao_confirmada_por?: string | null
+          restituicao_motivo?: string | null
+          restituicao_oficio?: string | null
+          restituicao_oficio_id?: string | null
+          restituicao_solicitada_em?: string | null
+          restituicao_status?: string | null
+          restituicao_valor?: number | null
           scheduled_date: string
+          secretaria_id?: string
           settlement_id?: string | null
           started_at?: string | null
           status?: string
@@ -1694,6 +3064,7 @@ export type Database = {
           dam_paid_at?: string | null
           dam_receipt_url?: string | null
           dam_value?: number | null
+          delivered_at?: string | null
           demand_type_id?: string
           distance_km?: number | null
           fuel_consumption_per_km?: number | null
@@ -1705,6 +3076,7 @@ export type Database = {
           limestone_paid?: boolean | null
           limestone_quantity?: number | null
           loaded_at?: string | null
+          loading_order_url?: string | null
           location_id?: string | null
           longitude?: number | null
           machinery_id?: string | null
@@ -1716,7 +3088,16 @@ export type Database = {
           property_id?: string | null
           purpose?: string | null
           responsible_technician_id?: string | null
+          restituicao_confirmada_em?: string | null
+          restituicao_confirmada_por?: string | null
+          restituicao_motivo?: string | null
+          restituicao_oficio?: string | null
+          restituicao_oficio_id?: string | null
+          restituicao_solicitada_em?: string | null
+          restituicao_status?: string | null
+          restituicao_valor?: number | null
           scheduled_date?: string
+          secretaria_id?: string
           settlement_id?: string | null
           started_at?: string | null
           status?: string
@@ -1790,6 +3171,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "services_restituicao_oficio_id_fkey"
+            columns: ["restituicao_oficio_id"]
+            isOneToOne: false
+            referencedRelation: "oficios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "services_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "services_settlement_id_fkey"
             columns: ["settlement_id"]
             isOneToOne: false
@@ -1805,14 +3200,17 @@ export type Database = {
           latitude: number | null
           longitude: number | null
           name: string
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
           latitude?: number | null
           longitude?: number | null
           name: string
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -1821,9 +3219,18 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           name?: string
+          secretaria_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "settlements_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       termos_responsabilidade: {
         Row: {
@@ -1838,8 +3245,10 @@ export type Database = {
           machinery_id: string
           observacao: string | null
           origem: string | null
+          secretaria_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           condutor_id: string
           created_at?: string
@@ -1852,6 +3261,7 @@ export type Database = {
           machinery_id: string
           observacao?: string | null
           origem?: string | null
+          secretaria_id?: string
           updated_at?: string
         }
         Update: {
@@ -1866,6 +3276,7 @@ export type Database = {
           machinery_id?: string
           observacao?: string | null
           origem?: string | null
+          secretaria_id?: string
           updated_at?: string
         }
         Relationships: [
@@ -1883,6 +3294,13 @@ export type Database = {
             referencedRelation: "machinery"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "termos_responsabilidade_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -1891,13 +3309,16 @@ export type Database = {
           id: string
           is_active: boolean
           role: Database["public"]["Enums"]["app_role"]
+          secretaria_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
           is_active?: boolean
           role: Database["public"]["Enums"]["app_role"]
+          secretaria_id?: string
           user_id: string
         }
         Update: {
@@ -1905,9 +3326,18 @@ export type Database = {
           id?: string
           is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
+          secretaria_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       viagens: {
         Row: {
@@ -1923,10 +3353,12 @@ export type Database = {
           nad: string | null
           observacao: string | null
           origem: string | null
+          secretaria_id: string
           status: string
           termo_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           condutor_id?: string | null
           created_at?: string
@@ -1940,6 +3372,7 @@ export type Database = {
           nad?: string | null
           observacao?: string | null
           origem?: string | null
+          secretaria_id?: string
           status?: string
           termo_id?: string | null
           updated_at?: string
@@ -1957,6 +3390,7 @@ export type Database = {
           nad?: string | null
           observacao?: string | null
           origem?: string | null
+          secretaria_id?: string
           status?: string
           termo_id?: string | null
           updated_at?: string
@@ -1977,6 +3411,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "viagens_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "viagens_termo_id_fkey"
             columns: ["termo_id"]
             isOneToOne: false
@@ -1994,11 +3435,13 @@ export type Database = {
           id: string
           numero: string | null
           observacao: string | null
+          secretaria_id: string
           situacao: string
           tipo: string
           updated_at: string
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -2007,6 +3450,7 @@ export type Database = {
           id?: string
           numero?: string | null
           observacao?: string | null
+          secretaria_id?: string
           situacao?: string
           tipo: string
           updated_at?: string
@@ -2020,6 +3464,7 @@ export type Database = {
           id?: string
           numero?: string | null
           observacao?: string | null
+          secretaria_id?: string
           situacao?: string
           tipo?: string
           updated_at?: string
@@ -2031,6 +3476,13 @@ export type Database = {
             columns: ["fornecedor_id"]
             isOneToOne: false
             referencedRelation: "vitrine_fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vitrine_documentos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -2053,6 +3505,7 @@ export type Database = {
           perfis: string[]
           producer_id: string | null
           programas: string[]
+          secretaria_id: string
           settlement_id: string | null
           status: string
           telefone: string | null
@@ -2061,6 +3514,7 @@ export type Database = {
           validado_por: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           aceita_contato?: boolean
           created_at?: string
@@ -2078,6 +3532,7 @@ export type Database = {
           perfis?: string[]
           producer_id?: string | null
           programas?: string[]
+          secretaria_id?: string
           settlement_id?: string | null
           status?: string
           telefone?: string | null
@@ -2103,6 +3558,7 @@ export type Database = {
           perfis?: string[]
           producer_id?: string | null
           programas?: string[]
+          secretaria_id?: string
           settlement_id?: string | null
           status?: string
           telefone?: string | null
@@ -2124,6 +3580,13 @@ export type Database = {
             columns: ["producer_id"]
             isOneToOne: false
             referencedRelation: "producers_cpf_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vitrine_fornecedores_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
           {
@@ -2159,6 +3622,7 @@ export type Database = {
           qtd_aceita: number | null
           qtd_mensal: number | null
           registro_sanitario: string | null
+          secretaria_id: string
           situacao: string
           situacao_em: string | null
           situacao_por: string | null
@@ -2167,6 +3631,7 @@ export type Database = {
           validade_dias: number | null
           variedade_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           capacidade_mensal?: number | null
@@ -2190,6 +3655,7 @@ export type Database = {
           qtd_aceita?: number | null
           qtd_mensal?: number | null
           registro_sanitario?: string | null
+          secretaria_id?: string
           situacao?: string
           situacao_em?: string | null
           situacao_por?: string | null
@@ -2221,6 +3687,7 @@ export type Database = {
           qtd_aceita?: number | null
           qtd_mensal?: number | null
           registro_sanitario?: string | null
+          secretaria_id?: string
           situacao?: string
           situacao_em?: string | null
           situacao_por?: string | null
@@ -2245,6 +3712,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "vitrine_ofertas_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "vitrine_ofertas_variedade_id_fkey"
             columns: ["variedade_id"]
             isOneToOne: false
@@ -2261,8 +3735,10 @@ export type Database = {
           preco_entregue: boolean | null
           registrado_em: string
           registrado_por: string | null
+          secretaria_id: string
           unidade: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           oferta_id: string
@@ -2270,6 +3746,7 @@ export type Database = {
           preco_entregue?: boolean | null
           registrado_em?: string
           registrado_por?: string | null
+          secretaria_id?: string
           unidade?: string | null
         }
         Update: {
@@ -2279,6 +3756,7 @@ export type Database = {
           preco_entregue?: boolean | null
           registrado_em?: string
           registrado_por?: string | null
+          secretaria_id?: string
           unidade?: string | null
         }
         Relationships: [
@@ -2287,6 +3765,13 @@ export type Database = {
             columns: ["oferta_id"]
             isOneToOne: false
             referencedRelation: "vitrine_ofertas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vitrine_precos_hist_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -2298,14 +3783,17 @@ export type Database = {
           created_at: string
           id: string
           nome: string
+          secretaria_id: string
           unidade_padrao: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           categoria: string
           created_at?: string
           id?: string
           nome: string
+          secretaria_id?: string
           unidade_padrao?: string
         }
         Update: {
@@ -2314,9 +3802,18 @@ export type Database = {
           created_at?: string
           id?: string
           nome?: string
+          secretaria_id?: string
           unidade_padrao?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vitrine_produtos_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vitrine_variedades: {
         Row: {
@@ -2325,13 +3822,16 @@ export type Database = {
           id: string
           nome: string
           produto_id: string
+          secretaria_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
           id?: string
           nome: string
           produto_id: string
+          secretaria_id?: string
         }
         Update: {
           ativo?: boolean
@@ -2339,6 +3839,7 @@ export type Database = {
           id?: string
           nome?: string
           produto_id?: string
+          secretaria_id?: string
         }
         Relationships: [
           {
@@ -2346,6 +3847,13 @@ export type Database = {
             columns: ["produto_id"]
             isOneToOne: false
             referencedRelation: "vitrine_produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vitrine_variedades_secretaria_id_fkey"
+            columns: ["secretaria_id"]
+            isOneToOne: false
+            referencedRelation: "secretarias"
             referencedColumns: ["id"]
           },
         ]
@@ -2370,9 +3878,12 @@ export type Database = {
           reserved_quantity: number | null
           responsible_technician_id: string | null
           supplier: string | null
+          termo_objeto: string | null
           unit: string | null
+          usa_termo_padrao: boolean | null
           used_quantity: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "delivery_lots_created_by_fkey"
@@ -2413,6 +3924,7 @@ export type Database = {
           property_size: number | null
           settlement_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cpf_display?: never
           created_at?: string | null
@@ -2463,14 +3975,14 @@ export type Database = {
     }
     Functions: {
       admin_producer_cpfs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cpf: string
           id: string
         }[]
       }
       admin_profile_cpfs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cpf: string
           id: string
@@ -2546,7 +4058,7 @@ export type Database = {
       }
       desfazer_unificacao: { Args: { _backup_id: string }; Returns: Json }
       encrypt_cpf: { Args: { plain_cpf: string }; Returns: string }
-      has_any_admin: { Args: never; Returns: boolean }
+      has_any_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2556,7 +4068,8 @@ export type Database = {
       }
       is_coordenador: { Args: { _uid: string }; Returns: boolean }
       mask_cpf: { Args: { plain_cpf: string }; Returns: string }
-      next_comunicado_dam: { Args: never; Returns: number }
+      minha_secretaria: { Args: Record<PropertyKey, never>; Returns: string }
+      next_comunicado_dam: { Args: Record<PropertyKey, never>; Returns: number }
       nome_normalizado: { Args: { _v: string }; Returns: string }
       operator_shares_service: {
         Args: {
@@ -2568,6 +4081,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      pode_gerir_associacoes: { Args: { _uid: string }; Returns: boolean }
+      pode_gerir_oficios: { Args: { _uid: string }; Returns: boolean }
       produtores_parecidos: {
         Args: {
           _cpf?: string
@@ -2582,6 +4097,22 @@ export type Database = {
           name: string
           settlement_name: string
         }[]
+      }
+      proximo_numero_oficio: { Args: { _ano: number }; Returns: number }
+      registrar_arquivo_oficio: {
+        Args: {
+          _motivo?: string
+          _nome: string
+          _oficio_id: string
+          _path: string
+          _tamanho: number
+        }
+        Returns: number
+      }
+      secretaria_do_usuario: { Args: { _uid: string }; Returns: string }
+      secretarias_visiveis: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       transparencia_resumo: { Args: { _ano: number }; Returns: Json }
       unificar_produtores: {
