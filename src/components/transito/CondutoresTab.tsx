@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -27,12 +28,12 @@ export function CondutoresTab() {
   const [editing, setEditing] = useState<Condutor | null>(null);
   const [toDelete, setToDelete] = useState<Condutor | null>(null);
 
-  const [f, setF] = useState({ name: '', cpf: '', matricula: '', cnh_numero: '', cnh_categoria: '', cnh_validade: '', telefone: '', operator_id: NONE });
+  const [f, setF] = useState({ name: '', cpf: '', matricula: '', cnh_numero: '', cnh_categoria: '', cnh_validade: '', telefone: '', operator_id: NONE, is_active: true });
 
-  const openNew = () => { setEditing(null); setF({ name: '', cpf: '', matricula: '', cnh_numero: '', cnh_categoria: '', cnh_validade: '', telefone: '', operator_id: NONE }); setOpen(true); };
+  const openNew = () => { setEditing(null); setF({ name: '', cpf: '', matricula: '', cnh_numero: '', cnh_categoria: '', cnh_validade: '', telefone: '', operator_id: NONE, is_active: true }); setOpen(true); };
   const openEdit = (c: Condutor) => {
     setEditing(c);
-    setF({ name: c.name || '', cpf: c.cpf || '', matricula: c.matricula || '', cnh_numero: c.cnh_numero || '', cnh_categoria: c.cnh_categoria || '', cnh_validade: (c.cnh_validade || '').slice(0, 10), telefone: c.telefone || '', operator_id: c.operator_id || NONE });
+    setF({ name: c.name || '', cpf: c.cpf || '', matricula: c.matricula || '', cnh_numero: c.cnh_numero || '', cnh_categoria: c.cnh_categoria || '', cnh_validade: (c.cnh_validade || '').slice(0, 10), telefone: c.telefone || '', operator_id: c.operator_id || NONE, is_active: c.is_active !== false });
     setOpen(true);
   };
 
@@ -42,6 +43,7 @@ export function CondutoresTab() {
       id: editing?.id, name: f.name, cpf: f.cpf || null, matricula: f.matricula || null,
       cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria || null, cnh_validade: f.cnh_validade || null,
       telefone: f.telefone || null, operator_id: f.operator_id === NONE ? null : f.operator_id,
+      is_active: f.is_active,
     }, { onSuccess: () => setOpen(false) });
   };
 
@@ -105,6 +107,13 @@ export function CondutoresTab() {
               <div className="space-y-1.5"><Label>Validade</Label><Input type="date" value={f.cnh_validade} onChange={(e) => setF((s) => ({ ...s, cnh_validade: e.target.value }))} /></div>
             </div>
             <div className="space-y-1.5"><Label>Telefone</Label><Input value={f.telefone} onChange={(e) => setF((s) => ({ ...s, telefone: e.target.value }))} inputMode="tel" /></div>
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <Label htmlFor="c-ativo">Condutor ativo</Label>
+                <p className="text-[11px] text-muted-foreground">Inative quem não dirige mais. O histórico (termos, viagens e multas) é preservado.</p>
+              </div>
+              <Switch id="c-ativo" checked={f.is_active} onCheckedChange={(v) => setF((s) => ({ ...s, is_active: v }))} />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" disabled={save.isPending}>{editing ? 'Salvar' : 'Cadastrar'}</Button>
@@ -114,7 +123,7 @@ export function CondutoresTab() {
       </Dialog>
 
       <ConfirmDialog open={!!toDelete} onOpenChange={(o) => { if (!o) setToDelete(null); }}
-        title="Excluir condutor" description={toDelete ? `Excluir "${toDelete.name}"? Multas/viagens ligadas a ele ficarão sem condutor.` : ''}
+        title="Excluir condutor" description={toDelete ? `Excluir "${toDelete.name}"? Só é possível excluir condutor sem histórico. Se ele tiver termos, viagens ou multas, a exclusão será bloqueada: nesse caso, edite e marque como inativo.` : ''}
         onConfirm={() => { if (toDelete) del.mutate(toDelete.id); setToDelete(null); }} confirmLabel="Excluir" variant="destructive" />
     </div>
   );

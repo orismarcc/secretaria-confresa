@@ -39,6 +39,7 @@ import { FleetAlerts } from '@/components/FleetAlerts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { VINCULOS, vinculoLabel, vinculoOrigemLabel, vinculoBadgeClass, type Vinculo } from '@/lib/vinculo';
+import { TECNICO_VAZIO, tecnicoDoItem, tecnicoParaGravar, validarTecnico, type DadosTecnicos } from '@/lib/frotaTecnico';
 import { statusVencimento, vencClasses, vencLabel } from '@/lib/vencimento';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -57,6 +58,16 @@ interface MachineryItem {
   vinculo_fim?: string | null;
   is_active: boolean;
   created_at: string | null;
+  placa?: string | null;
+  renavam?: string | null;
+  marca?: string | null;
+  modelo?: string | null;
+  ano_fabricacao?: number | null;
+  ano_modelo?: number | null;
+  numero_serie?: string | null;
+  capacidade_tanque?: number | null;
+  hodometro_atual?: number | null;
+  horimetro_atual?: number | null;
 }
 
 const NO_FUEL = '__none__';
@@ -107,6 +118,8 @@ export default function MachineryPage() {
   const [formVinculoOrigem, setFormVinculoOrigem] = useState('');
   const [formVinculoInicio, setFormVinculoInicio] = useState('');
   const [formVinculoFim, setFormVinculoFim] = useState('');
+  const [formTec, setFormTec] = useState<DadosTecnicos>(TECNICO_VAZIO);
+  const setTec = (campo: keyof DadosTecnicos, valor: string) => setFormTec((s) => ({ ...s, [campo]: valor }));
   const isProprio = formVinculo === 'proprio';
 
   const kindOf = (m: MachineryItem) => (m.kind === 'veiculo' ? 'veiculo' : 'maquinario');
@@ -117,7 +130,9 @@ export default function MachineryPage() {
 
   const filtered = (isVeiculoTab ? veiculos : maquinarios).filter((m: MachineryItem) =>
     textIncludes(m.name, search) ||
-    textIncludes(m.patrimony_number, search)
+    textIncludes(m.patrimony_number, search) ||
+    textIncludes(m.placa, search) ||
+    textIncludes(m.modelo, search)
   );
 
   const openCreateForm = () => {
@@ -132,6 +147,7 @@ export default function MachineryPage() {
     setFormVinculoOrigem('');
     setFormVinculoInicio('');
     setFormVinculoFim('');
+    setFormTec(TECNICO_VAZIO);
     setFormOpen(true);
   };
 
@@ -147,6 +163,7 @@ export default function MachineryPage() {
     setFormVinculoOrigem(item.vinculo_origem || '');
     setFormVinculoInicio((item.vinculo_inicio || '').slice(0, 10));
     setFormVinculoFim((item.vinculo_fim || '').slice(0, 10));
+    setFormTec(tecnicoDoItem(item));
     setFormOpen(true);
   };
 
@@ -167,6 +184,12 @@ export default function MachineryPage() {
       toast({ title: 'Informe o nº de patrimônio', description: 'Obrigatório para itens próprios. Cedidos, locados e de consórcio podem ficar sem.', variant: 'destructive' });
       return;
     }
+    const erroTecnico = validarTecnico(formTec);
+    if (erroTecnico) {
+      toast({ title: 'Dados técnicos', description: erroTecnico, variant: 'destructive' });
+      return;
+    }
+    const tecFields = tecnicoParaGravar(formTec);
     // Próprio: limpa os dados de vínculo (evita datas "órfãs" se o tipo mudou).
     const vinculoFields = {
       vinculo: formVinculo,
@@ -184,6 +207,7 @@ export default function MachineryPage() {
         fuel_type: formFuel || null,
         kind: formKind,
         ...vinculoFields,
+        ...tecFields,
       });
     } else {
       createMachinery.mutate({
@@ -194,6 +218,7 @@ export default function MachineryPage() {
         fuel_type: formFuel || null,
         kind: formKind,
         ...vinculoFields,
+        ...tecFields,
       });
     }
     setFormOpen(false);
@@ -220,7 +245,14 @@ export default function MachineryPage() {
           {kindOf(m) === 'veiculo'
             ? <Car className="h-4 w-4 text-muted-foreground" />
             : <Wrench className="h-4 w-4 text-muted-foreground" />}
-          <span className="font-medium">{m.name}</span>
+          <div className="flex flex-col">
+            <span className="font-medium">{m.name}</span>
+            {(m.placa || m.marca || m.modelo) && (
+              <span className="text-[11px] text-muted-foreground">
+                {[m.placa, [m.marca, m.modelo].filter(Boolean).join(' '), m.ano_modelo || m.ano_fabricacao].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </div>
         </div>
       ),
     },
@@ -489,6 +521,64 @@ export default function MachineryPage() {
                 placeholder="Ex: 9BWHE21JX24060811"
               />
             </div>
+            <div className="space-y-3 rounded-lg border p-3">
+              <p className="text-sm font-medium">Dados técnicos <span className="font-normal text-muted-foreground">(opcional)</span></p>
+              {formKind === 'veiculo' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="placa">Placa</Label>
+                    <Input id="placa" value={formTec.placa} onChange={(e) => setTec('placa', e.target.value.toUpperCase())} placeholder="Ex: ABC1D23" maxLength={8} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="renavam">RENAVAM</Label>
+                    <Input id="renavam" value={formTec.renavam} onChange={(e) => setTec('renavam', e.target.value)} inputMode="numeric" maxLength={11} />
+                  </div>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="marca">Marca</Label>
+                  <Input id="marca" value={formTec.marca} onChange={(e) => setTec('marca', e.target.value)} placeholder={formKind === 'veiculo' ? 'Ex: Toyota' : 'Ex: Massey Ferguson'} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="modelo">Modelo</Label>
+                  <Input id="modelo" value={formTec.modelo} onChange={(e) => setTec('modelo', e.target.value)} placeholder={formKind === 'veiculo' ? 'Ex: Hilux' : 'Ex: MF 275'} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="ano-fab">Ano de fabricação</Label>
+                  <Input id="ano-fab" value={formTec.ano_fabricacao} onChange={(e) => setTec('ano_fabricacao', e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={4} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ano-mod">Ano do modelo</Label>
+                  <Input id="ano-mod" value={formTec.ano_modelo} onChange={(e) => setTec('ano_modelo', e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={4} />
+                </div>
+              </div>
+              {formKind === 'maquinario' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="serie">Nº de série</Label>
+                  <Input id="serie" value={formTec.numero_serie} onChange={(e) => setTec('numero_serie', e.target.value)} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tanque">Tanque (litros)</Label>
+                  <Input id="tanque" value={formTec.capacidade_tanque} onChange={(e) => setTec('capacidade_tanque', e.target.value)} inputMode="decimal" />
+                </div>
+                {formKind === 'veiculo' ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="hodometro">Hodômetro atual (km)</Label>
+                    <Input id="hodometro" value={formTec.hodometro_atual} onChange={(e) => setTec('hodometro_atual', e.target.value)} inputMode="decimal" />
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="horimetro">Horímetro atual (h)</Label>
+                    <Input id="horimetro" value={formTec.horimetro_atual} onChange={(e) => setTec('horimetro_atual', e.target.value)} inputMode="decimal" />
+                  </div>
+                )}
+              </div>
+            </div>
             <div className="space-y-2">
               <Label>Tipo de combustível (opcional)</Label>
               <Select
@@ -518,7 +608,7 @@ export default function MachineryPage() {
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         title={`Excluir ${singular}`}
-        description={`Tem certeza que deseja excluir "${toDelete?.name}"? Esta ação não pode ser desfeita.`}
+        description={`Tem certeza que deseja excluir "${toDelete?.name}"? Esta ação não pode ser desfeita. Se ele já tiver histórico (abastecimentos, manutenções, documentos, viagens ou multas), a exclusão será bloqueada para preservar o histórico. Nesse caso, use a chave Ativo/Inativo.`}
         onConfirm={handleDelete}
         confirmLabel="Excluir"
         variant="destructive"

@@ -31,6 +31,31 @@ export function friendlyDbError(error: unknown): string {
     return 'Já existe uma associação cadastrada com este CNPJ.';
   }
 
+  // Frota: placa / RENAVAM repetidos; operador com dois cadastros de condutor
+  if (/machinery_placa_unica/i.test(msg)) {
+    return 'Já existe um veículo com esta placa.';
+  }
+  if (/machinery_renavam_unico/i.test(msg)) {
+    return 'Já existe um veículo com este RENAVAM.';
+  }
+  if (/condutores_operator_unico/i.test(msg)) {
+    return 'Este operador já tem um cadastro de condutor.';
+  }
+
+  // Frota/Trânsito: exclusão bloqueada para preservar o histórico
+  if (/update or delete on table "machinery" violates foreign key/i.test(msg)) {
+    return 'Este item tem histórico (abastecimentos, manutenções, documentos, viagens ou multas) e não pode ser excluído. Para tirá-lo de uso, inative-o.';
+  }
+  if (/update or delete on table "condutores" violates foreign key/i.test(msg)) {
+    return 'Este condutor tem histórico (termos, viagens ou multas) e não pode ser excluído. Para tirá-lo de uso, inative-o.';
+  }
+  if (/update or delete on table "termos_responsabilidade" violates foreign key/i.test(msg)) {
+    return 'Este termo tem viagens ou multas vinculadas e não pode ser excluído.';
+  }
+  if (/update or delete on table "viagens" violates foreign key/i.test(msg)) {
+    return 'Esta viagem tem multas vinculadas e não pode ser excluída.';
+  }
+
   // CPF/CNPJ duplicado
   if (code === '23505' || /duplicate key|producers_cpf_key/i.test(msg)) {
     return 'Já existe um cadastro com este CPF/CNPJ. Use a busca para localizá-lo.';

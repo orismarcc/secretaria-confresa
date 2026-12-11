@@ -428,7 +428,7 @@ export default function OperatorsPage() {
       await setOperatorMachinery.mutateAsync({ operatorId: newUser.id, machineryIds });
       await setOperatorSettlements.mutateAsync({ operatorId: newUser.id, settlementIds });
       await setOperatorGlebas.mutateAsync({ operatorId: newUser.id, glebaIds });
-      await setDriverLicense.mutateAsync({ operatorId: newUser.id, numero: cnhNumero, categoria: cnhCategoria, validade: cnhValidade });
+      await setDriverLicense.mutateAsync({ operatorId: newUser.id, nome: operatorData.name, numero: cnhNumero, categoria: cnhCategoria, validade: cnhValidade });
     }
     setIsFormOpen(false);
   };
@@ -480,6 +480,7 @@ export default function OperatorsPage() {
       });
       await setDriverLicense.mutateAsync({
         operatorId: editingOperator.id,
+        nome: data.name,
         numero: data.cnhNumero, categoria: data.cnhCategoria, validade: data.cnhValidade,
       });
       setEditingOperator(null);

@@ -114,6 +114,25 @@ try {
   const cardTermo = await pa.getByText('Termo de entrega anexado').first().isVisible().catch(() => false);
   if (!cardTermo) console.log('  textos com "termo":', JSON.stringify((await pa.locator('body').innerText()).split('\n').filter((l) => /termo/i.test(l))));
   ok(cardTermo, 'Entregas: card mostra o termo anexado');
+
+  // ─── Frotas: cadastro de veículo com dados técnicos ──────────────────────
+  await pa.goto(`${BASE}/machinery`);
+  await pa.getByRole('tab', { name: /Veículos/ }).click();
+  await pa.getByRole('button', { name: /Novo Veículo/ }).click();
+  const dlgV = pa.getByRole('dialog').filter({ hasText: 'Novo Veículo' });
+  await dlgV.waitFor({ timeout: 15000 });
+  await dlgV.locator('#name').fill('Caminhonete E2E');
+  await dlgV.locator('#patrimony').fill('PAT-E2E-1');
+  await dlgV.locator('#placa').fill('e2e1a23');
+  await dlgV.locator('#marca').fill('Marca E2E');
+  await dlgV.locator('#modelo').fill('Modelo E2E');
+  await dlgV.locator('#ano-fab').fill('2020');
+  await dlgV.locator('#ano-mod').fill('2021');
+  await dlgV.locator('#hodometro').fill('15.000');
+  await dlgV.getByRole('button', { name: 'Cadastrar' }).click();
+  await pa.getByText(/E2E1A23/).first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.getByText(/E2E1A23 · Marca E2E Modelo E2E · 2021/).first().isVisible().catch(() => false),
+    'Frotas: veículo cadastrado com placa, marca, modelo e ano');
   await adm.close();
 
   // ─── Visitante sem login: painel público de transparência ────────────────

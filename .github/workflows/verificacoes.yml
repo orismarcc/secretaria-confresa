@@ -230,6 +230,9 @@ jobs:
           # Entregas: termo anexado (banco E armazenamento)
           tm=$(psql "$LOCAL_DB" -Atc "select count(*) from public.delivery_documents d join storage.objects o on o.bucket_id = 'delivery-documents' and o.name = d.file_path where d.delivery_id = 'e2e00000-0000-0000-0000-000000000044'")
           echo "termo de entrega no banco E no armazenamento: $tm"; test "$tm" = "1"
+          # Frotas: veículo cadastrado pela tela com dados técnicos (placa normalizada, hodômetro 15.000 = 15000)
+          vh=$(psql "$LOCAL_DB" -Atc "select placa || ' ' || hodometro_atual::float || ' ' || ano_modelo from public.machinery where name = 'Caminhonete E2E'")
+          echo "veículo cadastrado: $vh"; test "$vh" = "E2E1A23 15000 2021"
 
       - name: Desligar
         if: always()
