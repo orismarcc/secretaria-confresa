@@ -1439,15 +1439,25 @@ export type Database = {
       }
       machinery: {
         Row: {
+          ano_fabricacao: number | null
+          ano_modelo: number | null
+          capacidade_tanque: number | null
           chassis: string | null
           created_at: string | null
           fuel_type: string | null
+          hodometro_atual: number | null
+          horimetro_atual: number | null
           id: string
           is_active: boolean
           kind: string
+          marca: string | null
+          modelo: string | null
           name: string
+          numero_serie: string | null
           patrimony_id: string | null
           patrimony_number: string | null
+          placa: string | null
+          renavam: string | null
           secretaria_id: string
           updated_at: string
           vinculo: string
@@ -1457,15 +1467,25 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ano_fabricacao?: number | null
+          ano_modelo?: number | null
+          capacidade_tanque?: number | null
           chassis?: string | null
           created_at?: string | null
           fuel_type?: string | null
+          hodometro_atual?: number | null
+          horimetro_atual?: number | null
           id?: string
           is_active?: boolean
           kind?: string
+          marca?: string | null
+          modelo?: string | null
           name: string
+          numero_serie?: string | null
           patrimony_id?: string | null
           patrimony_number?: string | null
+          placa?: string | null
+          renavam?: string | null
           secretaria_id?: string
           updated_at?: string
           vinculo?: string
@@ -1474,15 +1494,25 @@ export type Database = {
           vinculo_origem?: string | null
         }
         Update: {
+          ano_fabricacao?: number | null
+          ano_modelo?: number | null
+          capacidade_tanque?: number | null
           chassis?: string | null
           created_at?: string | null
           fuel_type?: string | null
+          hodometro_atual?: number | null
+          horimetro_atual?: number | null
           id?: string
           is_active?: boolean
           kind?: string
+          marca?: string | null
+          modelo?: string | null
           name?: string
+          numero_serie?: string | null
           patrimony_id?: string | null
           patrimony_number?: string | null
+          placa?: string | null
+          renavam?: string | null
           secretaria_id?: string
           updated_at?: string
           vinculo?: string
