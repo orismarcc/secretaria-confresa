@@ -46,6 +46,11 @@ create unique index secretarias_uma_padrao on public.secretarias (padrao) where 
 insert into public.secretarias (id, slug, cidade, nome, padrao)
 values ('00000000-0000-4000-a000-000000000001', 'confresa-agricultura', 'Confresa', 'Agricultura', true);
 
+-- A etiqueta do perfil vem antes das funções (elas a consultam).
+alter table public.profiles add column secretaria_id uuid not null
+  default '00000000-0000-4000-a000-000000000001'
+  references public.secretarias (id) on delete restrict;
+
 -- 2. Funções de apoio ----------------------------------------------------------
 -- Secretaria do usuário logado. Sem login ou sem perfil: a secretaria padrão.
 create or replace function public.minha_secretaria()
@@ -100,7 +105,7 @@ begin
   loop
     -- Valor constante primeiro: preenche os registros atuais sem reescrever a tabela.
     execute format(
-      'alter table public.%I add column secretaria_id uuid not null default %L
+      'alter table public.%I add column if not exists secretaria_id uuid not null default %L
          references public.secretarias (id) on delete restrict', t, padrao);
     -- Depois: registros novos recebem a secretaria de quem cria.
     execute format(
