@@ -126,6 +126,26 @@ jobs:
           PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/buckets.sql"
           PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/regras_storage.sql"
 
+      # A tabela "secretarias" é referência obrigatória (toda tabela aponta para
+      # ela). A estrutura vem sem dados: copia da produção SÓ a lista de
+      # secretarias (slug, cidade, nome — nenhum dado pessoal), somente leitura.
+      - name: Copiar a lista de secretarias (sem dados pessoais)
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          PROD="$(cat supabase/.temp/pooler-url)"
+          if [ "$(psql "$PROD" -Atc "select to_regclass('public.secretarias') is not null")" = "t" ]; then
+            psql "$PROD" -v ON_ERROR_STOP=1 -Atc "
+              select format('insert into public.secretarias (id, slug, cidade, nome, padrao, ativa, created_at) values (%L, %L, %L, %L, %L, %L, %L) on conflict (id) do nothing;',
+                            id, slug, cidade, nome, padrao, ativa, created_at)
+              from public.secretarias order by created_at;" > "$RUNNER_TEMP/secretarias.sql"
+            echo "Secretarias: $(grep -c . "$RUNNER_TEMP/secretarias.sql")"
+            PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/secretarias.sql"
+          else
+            echo "Tabela secretarias ainda não existe na produção (a migration cria)."
+          fi
+
       - name: Aplicar SÓ as migrations que ainda não estão na produção
         run: |
           n=0
