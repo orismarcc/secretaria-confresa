@@ -118,7 +118,7 @@ begin
     execute format(
       'create policy isolamento_secretaria_select on public.%I as restrictive
          for select to authenticated
-         using (secretaria_id = any ((select public.secretarias_visiveis())))', t);
+         using (secretaria_id in (select unnest(public.secretarias_visiveis())))', t);
     execute format(
       'create policy isolamento_secretaria_insert on public.%I as restrictive
          for insert to authenticated
@@ -141,7 +141,7 @@ alter table public.secretarias enable row level security;
 grant select on public.secretarias to authenticated;
 create policy secretarias_select on public.secretarias
   for select to authenticated
-  using (id = any ((select public.secretarias_visiveis())));
+  using (id in (select unnest(public.secretarias_visiveis())));
 
 -- 4. Arquivos (storage) --------------------------------------------------------
 -- Arquivo pertence à secretaria de quem o enviou. Arquivos sem dono (enviados
@@ -152,7 +152,7 @@ create policy isolamento_secretaria_arquivos_select on storage.objects as restri
   using (
     owner is null
     or public.secretaria_do_usuario(owner) is null
-    or public.secretaria_do_usuario(owner) = any ((select public.secretarias_visiveis()))
+    or public.secretaria_do_usuario(owner) in (select unnest(public.secretarias_visiveis()))
   );
 -- Envio, alteração e exclusão: só arquivos da própria secretaria.
 create policy isolamento_secretaria_arquivos_insert on storage.objects as restrictive
