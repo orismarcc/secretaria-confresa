@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { AlertTriangle, ShieldCheck, FileWarning, IdCard } from 'lucide-react';
-import { useFleetDocumentsWithValidade, useDriverLicensesWithValidade, useMachinery } from '@/hooks/useSupabaseData';
+import { useFleetDocumentsWithValidade, useMachinery } from '@/hooks/useSupabaseData';
 import { vinculoLabel } from '@/lib/vinculo';
 import { useCondutores } from '@/hooks/useTransito';
-import { useOperators } from '@/hooks/useOperatorData';
 import { statusVencimento, vencClasses, vencLabel, fleetDocLabel } from '@/lib/vencimento';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -13,15 +12,8 @@ import { ptBR } from 'date-fns/locale';
 // vencimento ou vencidos, com cores (vermelho = vencido, amarelo = próximo).
 export function FleetAlerts() {
   const { data: docs = [] } = useFleetDocumentsWithValidade();
-  const { data: cnhs = [] } = useDriverLicensesWithValidade();
   const { data: condutores = [] } = useCondutores();
   const { data: machinery = [] } = useMachinery();
-  const { data: operators = [] } = useOperators();
-
-  const opName = useMemo(() => {
-    const m = new Map<string, string>((operators as any[]).map((o) => [o.id, o.name]));
-    return (id: string) => m.get(id) || 'Operador';
-  }, [operators]);
 
   const alertas = useMemo(() => {
     type Item = { key: string; titulo: string; sub: string; validade: string; order: number };
@@ -34,16 +26,6 @@ export function FleetAlerts() {
         titulo: `${d.machinery?.name || 'Item'} · ${fleetDocLabel(d.doc_type)}`,
         sub: `${d.machinery?.kind === 'veiculo' ? 'Veículo' : 'Maquinário'}${d.machinery?.patrimony_number ? ` · Pat. ${d.machinery.patrimony_number}` : ''}`,
         validade: d.validade, order: st.dias ?? 0,
-      });
-    });
-    (cnhs as any[]).forEach((c) => {
-      const st = statusVencimento(c.validade);
-      if (st.status === 'ok') return;
-      items.push({
-        key: `cnh-${c.operator_id}`,
-        titulo: `CNH · ${opName(c.operator_id)}`,
-        sub: `Habilitação${c.categoria ? ` · Cat. ${c.categoria}` : ''}`,
-        validade: c.validade, order: st.dias ?? 0,
       });
     });
     (condutores as any[]).forEach((c) => {
@@ -70,7 +52,7 @@ export function FleetAlerts() {
       });
     });
     return items.sort((a, b) => a.order - b.order);
-  }, [docs, cnhs, condutores, machinery, opName]);
+  }, [docs, condutores, machinery]);
 
   const vencidos = alertas.filter((a) => statusVencimento(a.validade).status === 'vencido').length;
 

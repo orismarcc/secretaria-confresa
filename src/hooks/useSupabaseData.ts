@@ -1505,6 +1505,9 @@ export function useCreateMachinery() {
     mutationFn: async (item: {
       name: string; patrimony_number: string | null; patrimony_id?: string | null; chassis?: string | null; fuel_type?: string | null; kind?: string | null;
       vinculo?: string; vinculo_origem?: string | null; vinculo_inicio?: string | null; vinculo_fim?: string | null;
+      placa?: string | null; renavam?: string | null; marca?: string | null; modelo?: string | null;
+      ano_fabricacao?: number | null; ano_modelo?: number | null; numero_serie?: string | null;
+      capacidade_tanque?: number | null; hodometro_atual?: number | null; horimetro_atual?: number | null;
     }) => {
       const { data, error } = await supabase
         .from('machinery')
@@ -1591,7 +1594,7 @@ export function useMachineryRefuels(machineryId: string | undefined) {
       if (!machineryId) return [] as MachineryRefuel[];
       const { data, error } = await supabase
         .from('machinery_refuels')
-        .select('id, machinery_id, liters, fuel_type, refueled_at, note, receipt_path, created_at')
+        .select('id, machinery_id, liters, fuel_type, refueled_at, note, receipt_path, created_at, price_per_liter, hour_meter')
         .eq('machinery_id', machineryId)
         .order('refueled_at', { ascending: false });
       if (error) throw error;
@@ -1747,36 +1750,25 @@ export function useDeleteFleetDocument() {
 }
 
 // ── CNH dos operadores ──────────────────────────────────────────────────────
+// Fonte única desde 11/12/2026: cadastro de CONDUTORES (Trânsito). A CNH do
+// operador é o condutor vinculado a ele (no máximo um por operador).
 export function useDriverLicense(operatorId: string | undefined) {
   return useQuery({
     queryKey: ['driver_license', operatorId],
     queryFn: async () => {
       if (!operatorId) return null;
       const { data, error } = await supabase
-        .from('driver_licenses')
-        .select('operator_id, numero, categoria, validade')
+        .from('condutores')
+        .select('operator_id, cnh_numero, cnh_categoria, cnh_validade')
         .eq('operator_id', operatorId)
         .maybeSingle();
       if (error) throw error;
-      return data as { operator_id: string; numero: string | null; categoria: string | null; validade: string | null } | null;
+      if (!data) return null;
+      return { operator_id: operatorId, numero: data.cnh_numero, categoria: data.cnh_categoria, validade: data.cnh_validade } as {
+        operator_id: string; numero: string | null; categoria: string | null; validade: string | null;
+      };
     },
     enabled: !!operatorId,
-  });
-}
-
-/** Todas as CNHs com validade + nome do operador — base para os alertas. */
-export function useDriverLicensesWithValidade() {
-  return useQuery({
-    queryKey: ['driver_licenses', 'validade'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('driver_licenses')
-        .select('operator_id, numero, categoria, validade')
-        .not('validade', 'is', null)
-        .order('validade', { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as any[];
-    },
   });
 }
 
@@ -1784,20 +1776,27 @@ export function useSetDriverLicense() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async ({ operatorId, numero, categoria, validade }: { operatorId: string; numero?: string | null; categoria?: string | null; validade?: string | null }) => {
-      // Sem nada preenchido: remove o registro (mantém limpo).
-      if (!numero && !categoria && !validade) {
-        await supabase.from('driver_licenses').delete().eq('operator_id', operatorId);
+    mutationFn: async ({ operatorId, nome, numero, categoria, validade }: { operatorId: string; nome?: string; numero?: string | null; categoria?: string | null; validade?: string | null }) => {
+      const cnh = { cnh_numero: numero || null, cnh_categoria: categoria || null, cnh_validade: validade || null };
+      const { data: existente, error: errBusca } = await supabase
+        .from('condutores').select('id').eq('operator_id', operatorId).maybeSingle();
+      if (errBusca) throw errBusca;
+      if (existente) {
+        // Já é condutor: atualiza só a CNH (o cadastro e o histórico ficam).
+        const { error } = await supabase.from('condutores')
+          .update({ ...cnh, updated_at: new Date().toISOString() }).eq('id', existente.id);
+        if (error) throw error;
         return;
       }
-      const { error } = await supabase.from('driver_licenses').upsert({
-        operator_id: operatorId, numero: numero || null, categoria: categoria || null, validade: validade || null, updated_at: new Date().toISOString(),
-      });
+      // Sem CNH informada e sem condutor: nada a fazer.
+      if (!numero && !categoria && !validade) return;
+      const { error } = await supabase.from('condutores')
+        .insert({ name: (nome || '').trim() || 'Operador', operator_id: operatorId, ...cnh });
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
       queryClient.invalidateQueries({ queryKey: ['driver_license', v.operatorId] });
-      queryClient.invalidateQueries({ queryKey: ['driver_licenses', 'validade'] });
+      queryClient.invalidateQueries({ queryKey: ['condutores'] });
     },
     onError: (error: Error) => toast({ title: 'Erro ao salvar CNH', description: friendlyDbError(error), variant: 'destructive' }),
   });
