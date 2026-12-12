@@ -38,6 +38,7 @@ import { OFICIOS_HABILITADO, CONECTA_CONFRESA_HABILITADO } from "@/lib/funcional
 const OficiosPage = lazy(() => import("./pages/OficiosPage"));
 const OficioEditorPage = lazy(() => import("./pages/OficioEditorPage"));
 const AssociacoesPage = lazy(() => import("./pages/AssociacoesPage"));
+const MinhasViagensPage = lazy(() => import("./pages/MinhasViagensPage"));
 const AssociacaoPage = lazy(() => import("./pages/AssociacaoPage"));
 
 const queryClient = new QueryClient();
@@ -46,7 +47,9 @@ const Loading = () => <div className="min-h-screen flex items-center justify-cen
 
 // Página inicial por perfil: equipe interna → Dashboard; Assistente de Campo →
 // Atendimentos; operador → Meus Atendimentos.
-function homeFor(isAdmin: boolean, isAssistente: boolean) {
+// Motorista (só dirige) → Minhas viagens.
+function homeFor(isAdmin: boolean, isAssistente: boolean, isMotorista = false) {
+  if (isMotorista) return '/minhas-viagens';
   if (!isAdmin) return '/operator';
   return isAssistente ? '/field-services' : '/dashboard';
 }
@@ -57,14 +60,16 @@ function HomeRedirect() {
   const { isAuthenticated, isLoading, hasRole, isAssistente } = useAuth();
   if (isLoading) return <Loading />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <Navigate to={homeFor(hasRole('admin'), isAssistente)} replace />;
+  return <Navigate to={homeFor(hasRole('admin'), isAssistente, hasRole('motorista'))} replace />;
 }
 
-function ProtectedRoute({ children, adminOnly = false, fullAdminOnly = false, assistenteOk = false, operatorOnly = false }: { children: React.ReactNode; adminOnly?: boolean; fullAdminOnly?: boolean; assistenteOk?: boolean; operatorOnly?: boolean }) {
+function ProtectedRoute({ children, adminOnly = false, fullAdminOnly = false, assistenteOk = false, operatorOnly = false, motoristaOk = false }: { children: React.ReactNode; adminOnly?: boolean; fullAdminOnly?: boolean; assistenteOk?: boolean; operatorOnly?: boolean; motoristaOk?: boolean }) {
   const { isAuthenticated, isLoading, hasRole, isFullAdmin, isAssistente } = useAuth();
 
   if (isLoading) return <Loading />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Motorista: só Minhas viagens (e o próprio perfil).
+  if (hasRole('motorista') && !motoristaOk) return <Navigate to="/minhas-viagens" replace />;
   // Área do operador: equipe interna é levada à sua página inicial.
   if (operatorOnly && hasRole('admin')) return <Navigate to={homeFor(true, isAssistente)} replace />;
   if ((adminOnly || fullAdminOnly) && !hasRole('admin')) return <Navigate to="/operator" replace />;
@@ -118,7 +123,9 @@ function AppRoutes() {
       <Route path="/patrimony" element={<ProtectedRoute adminOnly><PatrimonyPage /></ProtectedRoute>} />
       <Route path="/sefaz" element={<ProtectedRoute adminOnly><SEFAZPage /></ProtectedRoute>} />
       <Route path="/audit" element={<ProtectedRoute adminOnly><AuditPage /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute assistenteOk><SettingsPage /></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute assistenteOk motoristaOk><SettingsPage /></ProtectedRoute>} />
+      {/* Minhas viagens: qualquer pessoa ligada a um condutor (motorista, operador ou equipe interna) */}
+      <Route path="/minhas-viagens" element={<ProtectedRoute assistenteOk motoristaOk><Suspense fallback={<Loading />}><MinhasViagensPage /></Suspense></ProtectedRoute>} />
 
       {/* Operator Route */}
       <Route path="/operator" element={<ProtectedRoute operatorOnly><OperatorPage /></ProtectedRoute>} />

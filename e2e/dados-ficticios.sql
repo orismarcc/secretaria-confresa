@@ -47,3 +47,16 @@ insert into public.demand_types (id, name, category) values ('e2e00000-0000-0000
 insert into public.deliveries (id, producer_id, demand_type_id, settlement_id, quantity, delivery_date_start, delivery_date_end, status, completed_at) values
   ('e2e00000-0000-0000-0000-000000000044', 'e2e00000-0000-0000-0000-000000000003', 'e2e00000-0000-0000-0000-000000000042',
    'e2e00000-0000-0000-0000-000000000001', 10, current_date, current_date, 'completed', now());
+
+-- Frota etapa 3b: motorista (login que só dirige) com uma viagem aprovada.
+insert into public.profiles (id, email, name) values (:'mot_id', 'motorista.e2e@teste.local', 'Motorista E2E')
+on conflict (id) do nothing;
+delete from public.user_roles where user_id = :'mot_id';
+insert into public.user_roles (user_id, role) values (:'mot_id', 'motorista');
+insert into public.machinery (id, name, kind, patrimony_number) values
+  ('e2e00000-0000-0000-0000-000000000050', 'Van Motorista E2E', 'veiculo', 'P-E2E-MOT');
+insert into public.condutores (id, name, operator_id) values
+  ('e2e00000-0000-0000-0000-000000000052', 'Motorista E2E', :'mot_id');
+insert into public.viagens (id, machinery_id, condutor_id, status, finalidade, origem, destino, saida_prevista, retorno_previsto) values
+  ('e2e00000-0000-0000-0000-000000000051', 'e2e00000-0000-0000-0000-000000000050', 'e2e00000-0000-0000-0000-000000000052',
+   'programada', 'Entrega de documentos E2E', 'Confresa/MT', 'Vila Rica/MT', now() + interval '1 hour', now() + interval '8 hours');

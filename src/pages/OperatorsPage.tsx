@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { MotoristasTab } from '@/components/equipe/MotoristasTab';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -55,7 +56,7 @@ import {
 import {
   Plus, Pencil, Trash2, UserCog, BarChart3, CheckCircle,
   ClipboardList, HardHat, User, Briefcase, FileText, Loader2,
-  Eye, Landmark, RefreshCw, FileDown, KeyRound,
+  Eye, Landmark, RefreshCw, FileDown, KeyRound, Car,
 } from 'lucide-react';
 import { RedefinirSenhaDialog } from '@/components/RedefinirSenhaDialog';
 import { generateExecutiveReport } from '@/lib/executiveReportPdf';
@@ -278,7 +279,7 @@ function AdminEditForm({
 
 export default function OperatorsPage() {
   const { canDelete, isFullAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState<'operators' | 'admins' | 'technicians'>('admins');
+  const [activeTab, setActiveTab] = useState<'operators' | 'admins' | 'technicians' | 'motoristas'>('admins');
 
   // ── Operators state ────────────────────────────────────────────────────────
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -765,12 +766,14 @@ export default function OperatorsPage() {
               ? (isFullAdmin
                   ? { label: 'Novo integrante', onClick: () => setAssistFormOpen(true), icon: <Plus className="h-4 w-4 mr-2" /> }
                   : undefined)
-              : { label: 'Novo Responsável', onClick: () => setTechFormOpen(true), icon: <Plus className="h-4 w-4 mr-2" /> }
+              : activeTab === 'motoristas'
+                ? undefined
+                : { label: 'Novo Responsável', onClick: () => setTechFormOpen(true), icon: <Plus className="h-4 w-4 mr-2" /> }
         }
       />
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="admins" className="gap-2">
             <User className="h-4 w-4" />
             Equipe interna
@@ -783,7 +786,16 @@ export default function OperatorsPage() {
             <HardHat className="h-4 w-4" />
             Responsáveis Técnicos
           </TabsTrigger>
+          <TabsTrigger value="motoristas" className="gap-2">
+            <Car className="h-4 w-4" />
+            Motoristas
+          </TabsTrigger>
         </TabsList>
+
+        {/* ── Motoristas (só dirigem — Minhas viagens) ── */}
+        <TabsContent value="motoristas">
+          <MotoristasTab />
+        </TabsContent>
 
         {/* ── Operadores tab ── */}
         <TabsContent value="operators">

@@ -10,7 +10,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataTable } from '@/components/DataTable';
 import { Plus, Pencil, Trash2, User } from 'lucide-react';
 import { useCondutores, useSaveCondutor, useDeleteCondutor, type Condutor } from '@/hooks/useTransito';
-import { useOperators } from '@/hooks/useOperatorData';
+import { useOperators, useAdminUsers } from '@/hooks/useOperatorData';
+import { useMotoristas } from '@/hooks/useMotoristas';
 import { statusVencimento, vencClasses, vencLabel } from '@/lib/vencimento';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -20,7 +21,16 @@ const NONE = '__none__';
 
 export function CondutoresTab() {
   const { data: condutores = [], isLoading } = useCondutores();
-  const { data: operators = [] } = useOperators();
+  const { data: operadores = [] } = useOperators();
+  const { data: equipe = [] } = useAdminUsers();
+  const { data: motoristas = [] } = useMotoristas();
+  // Quem pode dirigir com login no celular: operadores, equipe interna e motoristas.
+  const operators = [
+    ...(motoristas as any[]).map((o) => ({ id: o.id, name: o.name, grupo: 'Motorista' })),
+    ...(operadores as any[]).map((o) => ({ id: o.id, name: o.name, grupo: 'Operador' })),
+    ...(equipe as any[]).map((o) => ({ id: o.id, name: o.name, grupo: o.jobTitle || 'Equipe interna' })),
+  ];
+  const jaLigados = new Set(condutores.map((c) => c.operator_id).filter(Boolean));
   const save = useSaveCondutor();
   const del = useDeleteCondutor();
 
@@ -81,7 +91,7 @@ export function CondutoresTab() {
           <DialogHeader><DialogTitle>{editing ? 'Editar condutor' : 'Novo condutor'}</DialogTitle></DialogHeader>
           <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Vincular a um operador (opcional)</Label>
+              <Label>Login no celular (opcional)</Label>
               <Select value={f.operator_id} onValueChange={(v) => {
                 const opName = (operators as any[]).find((o) => o.id === v)?.name;
                 setF((s) => ({ ...s, operator_id: v, name: v !== NONE && !s.name ? (opName || s.name) : s.name }));
@@ -89,9 +99,12 @@ export function CondutoresTab() {
                 <SelectTrigger><SelectValue placeholder="Nenhum (cadastro próprio)" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE}>Nenhum (cadastro próprio)</SelectItem>
-                  {(operators as any[]).map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+                  {operators.filter((o) => !jaLigados.has(o.id) || o.id === f.operator_id).map((o) => (
+                    <SelectItem key={o.id} value={o.id}>{o.name} · {o.grupo}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              <p className="text-[11px] text-muted-foreground">Com o login ligado, a pessoa registra as etapas das viagens dela pelo celular (Minhas viagens).</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="c-name">Nome *</Label>

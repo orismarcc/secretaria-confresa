@@ -175,7 +175,8 @@ jobs:
           }
           ADMIN_ID=$(criar admin.e2e@teste.local)
           OP_ID=$(criar operador.e2e@teste.local)
-          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -v admin_id="$ADMIN_ID" -v op_id="$OP_ID" -f e2e/dados-ficticios.sql
+          MOT_ID=$(criar motorista.e2e@teste.local)
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -v admin_id="$ADMIN_ID" -v op_id="$OP_ID" -v mot_id="$MOT_ID" -f e2e/dados-ficticios.sql
 
       - uses: actions/setup-node@v4
         with:
@@ -244,6 +245,9 @@ jobs:
           echo "viagem: $vg"; test "$vg" = "concluida 15300 15450 true true"
           tr=$(psql "$LOCAL_DB" -Atc "select string_agg(p.tipo || ':' || p.fonte, ',' order by p.registrado_em, p.created_at) || ' ' || bool_and(p.latitude <> 0) from public.viagem_pontos p join public.viagens v on v.id = p.viagem_id where v.finalidade = 'Reunião E2E'")
           echo "trajeto: $tr"; test "$tr" = "saida:gps,parada:mapa,destino:gps,retorno:gps true"
+          # Celular do condutor (3b): etapas pelo aparelho, com foto na saída e no retorno, sem duplicar
+          cel=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || string_agg(p.tipo || ':' || (p.foto_path is not null) || ':' || p.pelo_condutor, ',' order by p.registrado_em, p.created_at) || ' ' || (select count(*) from storage.objects o where o.bucket_id = 'viagem-fotos' and o.name like v.id::text || '/%') from public.viagens v join public.viagem_pontos p on p.viagem_id = v.id where v.id = 'e2e00000-0000-0000-0000-000000000051' group by v.id, v.status")
+          echo "celular: $cel"; test "$cel" = "concluida saida:true:true,destino:false:true,retorno:true:true 2"
 
       - name: Desligar
         if: always()

@@ -75,7 +75,8 @@ const createUserSchema = z.object({
     .regex(/^[\p{L}\s'-]+$/u, "Nome contém caracteres inválidos"),
   // Opcionais: permitem criar um membro interno (ex.: Assistente de Campo).
   // Ausentes = operador comum (comportamento anterior, retrocompatível).
-  role: z.enum(["operator", "admin"]).optional(),
+  // "motorista": só dirige — vê apenas Minhas viagens (Frota etapa 3b).
+  role: z.enum(["operator", "admin", "motorista"]).optional(),
   jobTitle: z.string().max(50).optional(),
 });
 
@@ -165,11 +166,11 @@ Deno.serve(async (req) => {
       }
 
       const { email, password, name, role: reqRole, jobTitle } = parsed.data;
-      const targetRole = reqRole === "admin" ? "admin" : "operator";
+      const targetRole = reqRole === "admin" ? "admin" : reqRole === "motorista" ? "motorista" : "operator";
 
       // Defesa em profundidade: criar um MEMBRO INTERNO (role admin e/ou cargo)
       // exige que o solicitante seja admin PLENO (não Coordenador nem Assistente).
-      if (targetRole === "admin" || jobTitle) {
+      if (targetRole === "admin" || (jobTitle && targetRole !== "motorista")) {
         const { data: callerProfile } = await supabaseAdmin
           .from("profiles")
           .select("job_title")
@@ -211,7 +212,8 @@ Deno.serve(async (req) => {
 
       const { error: profileError } = await supabaseAdmin
         .from("profiles")
-        .upsert({ id: newUser.user.id, email, name, ...(jobTitle ? { job_title: jobTitle } : {}) });
+        .upsert({ id: newUser.user.id, email, name,
+          ...(targetRole === "motorista" ? { job_title: "Motorista" } : jobTitle ? { job_title: jobTitle } : {}) });
 
       if (profileError) {
         // Non-fatal — log internally only
@@ -320,7 +322,7 @@ Deno.serve(async (req) => {
           .from("user_roles")
           .update({ is_active })
           .eq("user_id", userId)
-          .eq("role", "operator");
+          .in("role", ["operator", "motorista"]);
 
         if (statusError) {
           return errorResponse(cors, 400, "Não foi possível atualizar o status.");

@@ -23,6 +23,7 @@ import {
   Sprout,
   FileStack,
   Handshake,
+  Route,
 } from 'lucide-react';
 import { OFICIOS_HABILITADO, CONECTA_CONFRESA_HABILITADO } from '@/lib/funcionalidades';
 import { useState } from 'react';
@@ -48,6 +49,7 @@ const adminNavItems = [
   { path: '/associacoes', label: 'Associações', icon: Handshake },
   // Frota unificada (antes: Frotas, Trânsito e Manutenções).
   { path: '/frota', label: 'Frota', icon: Car },
+  { path: '/minhas-viagens', label: 'Minhas viagens', icon: Route },
   { path: '/patrimony', label: 'Patrimônio', icon: Building2 },
   // Conecta Confresa: guardado para lançar depois (lib/funcionalidades.ts).
   ...(CONECTA_CONFRESA_HABILITADO ? [{ path: '/conecta-confresa', label: 'Conecta Confresa', icon: Sprout }] : []),
@@ -58,12 +60,19 @@ const adminNavItems = [
 
 const operatorNavItems = [
   { path: '/operator', label: 'Meus Atendimentos', icon: ClipboardList },
+  { path: '/minhas-viagens', label: 'Minhas viagens', icon: Route },
+];
+
+// Motorista (só dirige): apenas as viagens dele.
+const motoristaNavItems = [
+  { path: '/minhas-viagens', label: 'Minhas viagens', icon: Route },
 ];
 
 // Assistente de Campo: acesso restrito a Atendimentos (por operador) e Frota (só veículos/máquinas).
 const assistenteNavItems = [
   { path: '/field-services', label: 'Atendimentos', icon: ClipboardList },
   { path: '/frota', label: 'Frota', icon: Car },
+  { path: '/minhas-viagens', label: 'Minhas viagens', icon: Route },
 ];
 
 export function AppLayout({ children }: AppLayoutProps) {
@@ -78,7 +87,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     ? assistenteNavItems
     : hasRole('admin')
       ? adminNavItems.filter((item) => item.path !== '/dam' || isFullAdmin)
-      : operatorNavItems;
+      : hasRole('motorista') ? motoristaNavItems : operatorNavItems;
 
   const handleLogout = async () => {
     await logout();

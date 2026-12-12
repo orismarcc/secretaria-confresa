@@ -3386,6 +3386,8 @@ export type Database = {
           tipo: string
           updated_at: string
           viagem_id: string
+          foto_path: string | null
+          pelo_condutor: boolean
         }
         Insert: {
           created_at?: string
@@ -3403,6 +3405,8 @@ export type Database = {
           tipo: string
           updated_at?: string
           viagem_id: string
+          foto_path?: string | null
+          pelo_condutor?: boolean
         }
         Update: {
           created_at?: string
@@ -3420,6 +3424,8 @@ export type Database = {
           tipo?: string
           updated_at?: string
           viagem_id?: string
+          foto_path?: string | null
+          pelo_condutor?: boolean
         }
         Relationships: [
           {
@@ -4096,6 +4102,42 @@ export type Database = {
       }
     }
     Functions: {
+      condutor_registrar_ponto: {
+        Args: {
+          _id: string
+          _viagem_id: string
+          _tipo: string
+          _quando: string
+          _latitude: number
+          _longitude: number
+          _precisao_m?: number | null
+          _foto_path?: string | null
+          _local?: string | null
+          _observacao?: string | null
+        }
+        Returns: string
+      }
+      meu_condutor_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string | null
+      }
+      minhas_viagens: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          status: string
+          saida_prevista: string | null
+          retorno_previsto: string | null
+          origem: string | null
+          destino: string | null
+          finalidade: string | null
+          saida_em: string | null
+          chegada_em: string | null
+          veiculo: string
+          placa: string | null
+          pontos: Json
+        }[]
+      }
       registrar_ponto_viagem: {
         Args: {
           _viagem_id: string
@@ -4258,7 +4300,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "operator"
+      app_role: "admin" | "operator" | "motorista"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4386,7 +4428,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "operator"],
+      app_role: ["admin", "operator", "motorista"],
     },
   },
 } as const

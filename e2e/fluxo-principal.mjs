@@ -187,8 +187,8 @@ try {
   await pa.goto(`${BASE}/frota?aba=viagens`);
   const dV = await novaViagem('Reunião E2E');
   await dV.getByRole('button', { name: 'Agendar (aprovada)' }).click();
-  await pa.getByRole('button', { name: 'Registrar saída' }).first().waitFor({ timeout: 15000 }).catch(() => {});
-  ok(await pa.getByRole('button', { name: 'Registrar saída' }).first().isVisible().catch(() => false), 'Viagens: agendada aparece na Agenda');
+  await pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).isVisible().catch(() => false), 'Viagens: agendada aparece na Agenda');
   const dC = await novaViagem('Conflito E2E');
   ok(await dC.getByText(/já tem viagem aprovada nesse horário/).isVisible().catch(() => false)
     && await dC.getByRole('button', { name: 'Agendar (aprovada)' }).isDisabled().catch(() => false),
@@ -197,9 +197,11 @@ try {
   // GPS simulado do aparelho do escritório (Confresa)
   await adm.grantPermissions(['geolocation']);
   await adm.setGeolocation({ latitude: -10.6436, longitude: -51.5689 });
+  // Cartão da viagem do escritório (a Agenda também tem a viagem do motorista de teste).
+  const cardViagem = () => pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' });
   const ponto = async (botao, titulo, { gps = true, kmTxt = '' } = {}) => {
-    await pa.getByRole('button', { name: botao }).first().waitFor({ timeout: 15000 }).catch(() => {});
-    await pa.getByRole('button', { name: botao }).first().click();
+    await cardViagem().getByRole('button', { name: botao }).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await cardViagem().getByRole('button', { name: botao }).first().click();
     const d = pa.getByRole('dialog').filter({ hasText: titulo });
     await d.waitFor({ timeout: 15000 });
     if (gps) {
@@ -242,6 +244,51 @@ try {
   await pa.waitForTimeout(1500);
   ok(/15\.450 km/.test(await cardCam().innerText().catch(() => '')), 'Frota: hodômetro sobe com o km da chegada da viagem (15.450 km)');
   await adm.close();
+
+  // ─── Frota etapa 3b: condutor no celular (Minhas viagens), com e sem sinal ──
+  const mot = await browser.newContext({ viewport: { width: 390, height: 820 },
+    geolocation: { latitude: -10.6436, longitude: -51.5689, accuracy: 10 }, permissions: ['geolocation'] });
+  const pm = await mot.newPage();
+  await entrar(pm, 'motorista.e2e@teste.local');
+  await pm.waitForURL(/minhas-viagens/, { timeout: 15000 }).catch(() => {});
+  ok(pm.url().includes('/minhas-viagens'), 'Motorista entra direto em Minhas viagens');
+  await pm.goto(`${BASE}/services`);
+  await pm.waitForURL(/minhas-viagens/, { timeout: 15000 }).catch(() => {});
+  ok(pm.url().includes('/minhas-viagens'), 'Motorista NÃO abre outras telas do sistema');
+  await pm.getByText('Van Motorista E2E').first().waitFor({ timeout: 20000 }).catch(() => {});
+  ok(await pm.getByText('Van Motorista E2E').first().isVisible().catch(() => false), 'Minhas viagens: mostra a viagem aprovada dele');
+  const etapaCel = async (botao, confirmar, comFoto) => {
+    await pm.getByRole('button', { name: botao }).first().click();
+    const d = pm.getByRole('dialog');
+    await d.getByTestId('gps-ok').waitFor({ timeout: 30000 }).catch(() => {});
+    if (comFoto) {
+      const semFoto = await d.getByRole('button', { name: confirmar }).isDisabled().catch(() => false);
+      await d.getByTestId('foto-odometro').setInputFiles(FOTO);
+      await d.getByAltText('Foto do odômetro').waitFor({ timeout: 10000 }).catch(() => {});
+      await d.getByRole('button', { name: confirmar }).click();
+      return semFoto;
+    }
+    await d.getByRole('button', { name: confirmar }).click();
+    return true;
+  };
+  ok(await etapaCel('Registrar saída', 'Confirmar saída', true), 'Celular: saída exige a foto do odômetro');
+  await pm.getByText('Em viagem').first().waitFor({ timeout: 20000 }).catch(() => {});
+  await pm.getByTestId('aguardando-envio').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+  ok(await pm.getByRole('button', { name: 'Cheguei ao destino' }).isVisible().catch(() => false), 'Celular: saída enviada, viagem em andamento');
+  // Sem sinal: destino e retorno ficam guardados no aparelho
+  await mot.setOffline(true);
+  await etapaCel('Cheguei ao destino', 'Confirmar chegada ao destino', false);
+  await pm.getByRole('button', { name: 'Registrar retorno' }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  await etapaCel('Registrar retorno', 'Confirmar retorno', true);
+  await pm.getByTestId('aguardando-envio').waitFor({ timeout: 10000 }).catch(() => {});
+  ok(/2 registros aguardando envio/.test(await pm.getByTestId('aguardando-envio').innerText().catch(() => '')),
+    'Celular sem sinal: guarda as 2 etapas no aparelho');
+  await mot.setOffline(false);
+  await pm.getByTestId('aguardando-envio').waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
+  ok(!(await pm.getByTestId('aguardando-envio').isVisible().catch(() => false)), 'Sinal voltou: etapas enviadas sozinhas');
+  await pm.getByText('Concluída').first().waitFor({ timeout: 20000 }).catch(() => {});
+  ok(await pm.getByText('Concluída').first().isVisible().catch(() => false), 'Celular: viagem concluída');
+  await mot.close();
 
   // ─── Visitante sem login: painel público de transparência ────────────────
   const pub = await browser.newContext();

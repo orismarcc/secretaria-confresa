@@ -228,13 +228,14 @@ export interface ViagemPonto {
   id: string; viagem_id: string; tipo: TipoPonto; registrado_em: string;
   latitude: number; longitude: number; fonte: 'gps' | 'mapa'; precisao_m: number | null;
   local: string | null; km: number | null; observacao: string | null;
+  foto_path?: string | null; pelo_condutor?: boolean;
 }
 export function useViagemPontos() {
   return useQuery({
     queryKey: ['viagens', 'pontos'],
     queryFn: async () => {
       const data = await fetchAllRows<any>(() => supabase.from('viagem_pontos')
-        .select('id, viagem_id, tipo, registrado_em, latitude, longitude, fonte, precisao_m, local, km, observacao')
+        .select('id, viagem_id, tipo, registrado_em, latitude, longitude, fonte, precisao_m, local, km, observacao, foto_path, pelo_condutor')
         .order('registrado_em', { ascending: true })
         .order('id', { ascending: true }));
       return data as ViagemPonto[];

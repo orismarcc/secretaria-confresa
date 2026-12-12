@@ -40,6 +40,7 @@ import { useMaintenances } from '@/hooks/useMaintenanceData';
 import { CidadeUfInput, normalizeCidadeUf } from '@/components/transito/CidadeUfInput';
 import { EscolherNoMapaDialog, type PontoMapa } from '@/components/mapa/EscolherNoMapaDialog';
 import { TrajetoMapa } from '@/components/transito/TrajetoMapa';
+import { FotoViagem } from '@/components/transito/FotoViagem';
 import { useGeolocation } from '@/hooks/useGeolocation';
 
 const NONE = '__none__';
@@ -206,6 +207,8 @@ export function ViagensTab() {
   const regHoraAntes = !!registro && registro.tipo !== 'saida' && registro.tipo !== 'km' && !!registro.v.saida_em && !!regHoraIso
     && new Date(regHoraIso) < new Date(registro.v.saida_em);
   const saidaBloqueada = registro?.tipo === 'saida' && emManutencao.has(registro.v.machinery_id);
+  // Fotos do odômetro (saída/retorno) para o escritório conferir e digitar o km.
+  const fotosKm = registro?.tipo === 'km' ? pontosDe(registro.v.id).filter((p) => p.foto_path && (p.tipo === 'saida' || p.tipo === 'retorno')) : [];
 
   const confirmarRegistro = () => {
     if (!registro) return;
@@ -243,6 +246,7 @@ export function ViagensTab() {
     const destinoPt = pts.find((p) => p.tipo === 'destino');
     const temDestino = !!destinoPt;
     const paradas = pts.filter((p) => p.tipo === 'parada').length;
+    const faltaKm = pts.some((p) => p.foto_path && ((p.tipo === 'saida' && v.km_saida == null) || (p.tipo === 'retorno' && v.km_chegada == null)));
     return (
       <div className={cn('rounded-xl border bg-card p-4 flex flex-col gap-2 shadow-sm', v.status === 'em_andamento' && 'border-amber-300 bg-amber-50/40 dark:bg-amber-500/5')}>
         <div className="flex items-start justify-between gap-2">
@@ -276,6 +280,11 @@ export function ViagensTab() {
           <p className="text-xs rounded-md bg-red-500/10 text-red-700 dark:text-red-400 px-2 py-1 flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {conf.veiculo.length > 0 ? 'O veículo já tem viagem aprovada nesse horário.' : 'O condutor já está em outra viagem nesse horário.'}
+          </p>
+        )}
+        {faltaKm && (
+          <p className="text-xs rounded-md bg-sky-500/10 text-sky-800 dark:text-sky-300 px-2 py-1 flex items-center gap-1.5" data-testid="falta-km">
+            <Gauge className="h-3.5 w-3.5 shrink-0" /> Foto do odômetro recebida — confira e digite o km (botão Km).
           </p>
         )}
         {manut && (
@@ -530,6 +539,11 @@ export function ViagensTab() {
                 <Label htmlFor="reg-km">{registro.tipo === 'retorno' ? 'Km no retorno' : registro.tipo === 'km' || registro.tipo === 'saida' ? 'Km na saída' : 'Km no painel'}</Label>
                 <Input id="reg-km" value={regKm} onChange={(e) => setRegKm(e.target.value)} placeholder="Opcional — pode ser lançado depois" inputMode="decimal" />
               </div>
+              {registro.tipo === 'km' && fotosKm.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {fotosKm.map((p) => <FotoViagem key={p.id} path={p.foto_path!} rotulo={`${ROTULO_PONTO[p.tipo]} · ${dataHora(p.registrado_em)}`} />)}
+                </div>
+              )}
               {registro.tipo === 'km' && (
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-km2">Km no retorno</Label>
@@ -575,9 +589,10 @@ export function ViagensTab() {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{ROTULO_PONTO[p.tipo]}{p.local ? ` · ${p.local}` : ''}</p>
                       <p className="text-xs text-muted-foreground">
-                        {dataHora(p.registrado_em)}{p.km != null ? ` · ${km(p.km)}` : ''} · {p.fonte === 'gps' ? 'GPS' : 'marcado no mapa'}
+                        {dataHora(p.registrado_em)}{p.km != null ? ` · ${km(p.km)}` : ''} · {p.fonte === 'gps' ? 'GPS' : 'marcado no mapa'}{p.pelo_condutor ? ' · pelo celular do condutor' : ''}
                         {' · '}<a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.latitude},${p.longitude}`}>abrir no mapa</a>
                       </p>
+                      {p.foto_path && <FotoViagem path={p.foto_path} className="mt-1.5 h-24 w-auto max-w-full object-contain rounded-md border bg-muted" />}
                     </div>
                     {verTrajeto.status === 'em_andamento' && (p.tipo === 'parada' || p.tipo === 'destino') && (
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" title="Remover ponto"
