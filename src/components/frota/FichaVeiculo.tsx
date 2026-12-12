@@ -6,7 +6,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  Droplet, Wrench, Route, AlertTriangle, FileText, Pencil, Receipt, Gauge, CalendarClock,
+  Droplet, Wrench, Route, AlertTriangle, FileText, Pencil, Receipt, Gauge, CalendarClock, ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMachineryRefuels, useFleetDocuments } from '@/hooks/useSupabaseData';
@@ -16,7 +16,7 @@ import { statusVencimento, vencClasses, vencLabel, fleetDocLabel } from '@/lib/v
 import { vinculoBadgeClass, vinculoLabel } from '@/lib/vinculo';
 import { docsPorItem, resumoCustos, montarLinhaDoTempo, type Evento } from '@/lib/frotaFicha';
 import { FotoItem, subtituloItem, type ItemFrota } from './VeiculoCard';
-import { formatarLeitura, situacaoInfo, ORIGEM_LABEL, type LeituraAtual, type Situacao } from '@/lib/frotaSituacao';
+import { formatarLeitura, situacaoInfo, ORIGEM_LABEL, type Estimativa, type LeituraAtual, type ServicoHoras, type Situacao } from '@/lib/frotaSituacao';
 
 export interface ItemFicha extends ItemFrota {
   chassis?: string | null;
@@ -38,6 +38,9 @@ interface Props {
   /** Etapa 2: situação automática e leitura atual (maior entre cadastro e lançamentos). */
   situacao?: Situacao;
   leitura?: LeituraAtual | null;
+  estimativa?: Estimativa | null;
+  /** Atendimentos concluídos com horas trabalhadas (a partir de 12/12/2026). */
+  atendimentos?: ServicoHoras[];
   /** Admin: vê custos, manutenções, viagens e multas e pode editar. Assistente: só combustível e documentos. */
   completo: boolean;
   transitionName?: string;
@@ -58,6 +61,7 @@ const ICONE: Record<Evento['tipo'], { icon: React.ElementType; cor: string }> = 
   viagem: { icon: Route, cor: 'text-violet-700 bg-violet-500/10' },
   multa: { icon: AlertTriangle, cor: 'text-red-700 bg-red-500/10' },
   documento: { icon: FileText, cor: 'text-emerald-700 bg-emerald-500/10' },
+  atendimento: { icon: ClipboardCheck, cor: 'text-sky-700 bg-sky-500/10' },
 };
 
 /** Ficha do veículo/máquina. Abre por cima da lista; não altera nenhum dado. */
@@ -89,7 +93,7 @@ function FichaCompleta(props: Props & { item: ItemFicha }) {
 }
 
 function FichaCorpo({
-  item, foto, operadores = [], situacao, leitura, completo, transitionName, onEditar, onDocumentos, onAbastecer,
+  item, foto, operadores = [], situacao, leitura, estimativa, atendimentos = [], completo, transitionName, onEditar, onDocumentos, onAbastecer,
   manutencoes = [], viagens = [], multas = [],
 }: Props & { item: ItemFicha; manutencoes?: any[]; viagens?: any[]; multas?: any[] }) {
   const { data: abast = [] } = useMachineryRefuels(item.id);
@@ -99,10 +103,14 @@ function FichaCorpo({
   const un = veiculo ? 'km' : 'h';
   const painel = veiculo ? 'hodômetro' : 'horímetro';
   const sit = situacao ? situacaoInfo(situacao) : null;
-  const textoLeitura = leitura ? formatarLeitura(leitura) : '—';
-  const origemLeitura = leitura
-    ? (leitura.origem === 'cadastro' ? 'informado no cadastro' : `${ORIGEM_LABEL[leitura.origem]} de ${dia(leitura.data)}`)
-    : 'sem leitura registrada';
+  const origemReal = (l: LeituraAtual) =>
+    (l.origem === 'cadastro' ? 'informado no cadastro' : `${ORIGEM_LABEL[l.origem]} de ${dia(l.data)}`);
+  const textoLeitura = estimativa
+    ? `≈ ${formatarLeitura({ valor: estimativa.valor, unidade: 'h' })}`
+    : leitura ? formatarLeitura(leitura) : '—';
+  const origemLeitura = estimativa
+    ? `estimado: ${formatarLeitura(estimativa.base)} (${origemReal(estimativa.base)}) + ${nf(estimativa.horas, 1)} h de atendimentos`
+    : leitura ? origemReal(leitura) : 'sem leitura registrada';
 
   const docsAtuais = useMemo(() => docsPorItem(docs as any[])[item.id] || {}, [docs, item.id]);
   const custos = useMemo(
@@ -135,12 +143,17 @@ function FichaCorpo({
       titulo: `Multa${m.valor ? ` · ${brl(Number(m.valor))}` : ''}`,
       detalhe: [m.infracao, MULTA_STATUS.find((s) => s.value === m.status)?.label].filter(Boolean).join(' · '),
     })),
+    atendimentos.map((s, i) => ({
+      id: `s-${i}-${s.completed_at}`, tipo: 'atendimento' as const, data: s.completed_at || '',
+      titulo: `Atendimento concluído · ${nf(s.worked_hours, 1)} h trabalhadas`,
+      detalhe: null,
+    })),
     (docs as any[]).map((d) => ({
       id: `d-${d.id}`, tipo: 'documento' as const, data: d.created_at,
       titulo: `Documento · ${fleetDocLabel(d.doc_type)}`,
       detalhe: d.validade ? `validade ${dia(d.validade)}` : d.description,
     })),
-  ]), [abast, manutencoes, viagens, multas, docs, painel, un]);
+  ]), [abast, manutencoes, viagens, multas, docs, atendimentos, painel, un]);
 
   // Alertas automáticos: só leitura do que já está cadastrado.
   const alertas: { texto: string; nivel: 'vencido' | 'proximo' }[] = [];

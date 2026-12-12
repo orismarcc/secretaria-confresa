@@ -104,7 +104,7 @@ export function resumoCustos(p: {
 }
 
 // ─── Linha do tempo ──────────────────────────────────────────────────────────
-export type EventoTipo = 'abastecimento' | 'manutencao' | 'viagem' | 'multa' | 'documento';
+export type EventoTipo = 'abastecimento' | 'manutencao' | 'viagem' | 'multa' | 'documento' | 'atendimento';
 
 export interface Evento {
   id: string;

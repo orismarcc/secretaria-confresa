@@ -52,14 +52,16 @@ export function leiturasPorItem(leituras: Leitura[]): Record<string, Leitura[]> 
 
 /** Maior leitura entre o cadastro e as lançadas. Empate: a mais recente. */
 export function leituraAtual(
-  item: { kind?: string | null; hodometro_atual?: number | null; horimetro_atual?: number | null },
+  item: { kind?: string | null; hodometro_atual?: number | null; horimetro_atual?: number | null; updated_at?: string | null },
   leituras: Leitura[] = [],
 ): LeituraAtual | null {
   const unidade = unidadeDo(item.kind);
   const doCadastro = num(unidade === 'km' ? item.hodometro_atual : item.horimetro_atual);
   const candidatas: Leitura[] = leituras.filter((l) =>
     num(l.valor) != null && (l.origem !== 'logistica' || unidade === 'km'));
-  if (doCadastro != null) candidatas.push({ machinery_id: '', valor: doCadastro, data: null, origem: 'cadastro' });
+  // Data do cadastro = última edição do item (conservador: na estimativa, só
+  // contam horas trabalhadas DEPOIS dela — nunca soma duas vezes).
+  if (doCadastro != null) candidatas.push({ machinery_id: '', valor: doCadastro, data: item.updated_at ?? null, origem: 'cadastro' });
   if (candidatas.length === 0) return null;
   const melhor = candidatas.reduce((a, b) => {
     const va = Number(a.valor), vb = Number(b.valor);
@@ -127,4 +129,32 @@ export function montarOcupacoes(dados: {
     viagem: ids(dados.viagens, (v) => v.status === 'em_andamento'),
     servico: ids(dados.servicos, (s) => s.status === 'in_progress'),
   };
+}
+
+// ── Horímetro estimado (maquinário) ─────────────────────────────────────────
+// Combinado em 12/12/2026: só conta horas trabalhadas de atendimentos
+// concluídos DE HOJE EM DIANTE — nada retroativo.
+export const INICIO_ESTIMATIVA = '2026-12-12T04:00:00.000Z'; // 12/12/2026 00:00 em Cuiabá
+
+export interface ServicoHoras { machinery_id: string | null; completed_at: string | null; worked_hours: number | null }
+
+export interface Estimativa {
+  valor: number;
+  /** horas de atendimentos somadas à última leitura real */
+  horas: number;
+  base: LeituraAtual;
+}
+
+/** Última leitura real + horas trabalhadas nos atendimentos concluídos depois dela (e a partir de 12/12/2026). */
+export function horimetroEstimado(base: LeituraAtual | null, servicos: ServicoHoras[] = []): Estimativa | null {
+  if (!base || base.unidade !== 'h') return null;
+  const desde = [base.data || '', INICIO_ESTIMATIVA].sort().pop()!;
+  const desdeMs = new Date(desde).getTime();
+  const horas = servicos.reduce((soma, s) => {
+    const h = Number(s.worked_hours);
+    if (!s.completed_at || !Number.isFinite(h) || h <= 0) return soma;
+    return new Date(s.completed_at).getTime() > desdeMs ? soma + h : soma;
+  }, 0);
+  if (horas <= 0) return null;
+  return { valor: Math.round((base.valor + horas) * 10) / 10, horas: Math.round(horas * 10) / 10, base };
 }

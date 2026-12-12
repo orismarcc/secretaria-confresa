@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { statusVencimento, vencClasses } from '@/lib/vencimento';
 import { vinculoBadgeClass, vinculoLabel } from '@/lib/vinculo';
 import { DOCS_CARTAO } from '@/lib/frotaFicha';
-import { formatarLeitura, situacaoInfo, type LeituraAtual, type Situacao } from '@/lib/frotaSituacao';
+import { formatarLeitura, situacaoInfo, type Estimativa, type LeituraAtual, type Situacao } from '@/lib/frotaSituacao';
 
 export interface ItemFrota {
   id: string;
@@ -55,11 +55,13 @@ interface Props {
   /** Situação automática (etapa 2). Sem ela, mostra Ativo/Inativo. */
   situacao?: Situacao;
   leitura?: LeituraAtual | null;
+  /** Horímetro estimado (≈): leitura real + horas dos atendimentos. */
+  estimativa?: Estimativa | null;
   transitionName?: string;
   onOpen: () => void;
 }
 
-export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros = 0, situacao, leitura, transitionName, onOpen }: Props) {
+export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros = 0, situacao, leitura, estimativa, transitionName, onOpen }: Props) {
   const sub = subtituloItem(m);
   const sit = situacao ? situacaoInfo(situacao) : null;
   return (
@@ -123,8 +125,9 @@ export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros
           <span className="inline-flex items-center gap-2 shrink-0">
             {m.patrimony_id && <Link2 className="h-3 w-3 text-primary" aria-label="Ligado ao Patrimônio" />}
             {leitura && (
-              <span className="inline-flex items-center gap-0.5 text-foreground/80" title={m.kind === 'veiculo' ? 'Hodômetro' : 'Horímetro'}>
-                <Gauge className="h-3 w-3" />{formatarLeitura(leitura)}
+              <span className="inline-flex items-center gap-0.5 text-foreground/80"
+                title={estimativa ? 'Horímetro estimado (última leitura + horas dos atendimentos)' : m.kind === 'veiculo' ? 'Hodômetro' : 'Horímetro'}>
+                <Gauge className="h-3 w-3" />{estimativa ? `≈ ${formatarLeitura({ valor: estimativa.valor, unidade: 'h' })}` : formatarLeitura(leitura)}
               </span>
             )}
             {litros > 0 && (

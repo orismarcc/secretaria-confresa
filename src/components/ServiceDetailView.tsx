@@ -35,6 +35,7 @@ import { isDamOverdue } from '@/lib/damUtils';
 import { getUserColorClass } from '@/lib/userColors';
 import { useAuth } from '@/contexts/AuthContext';
 import { EditarFotosAtendimento } from '@/components/fotos/EditarFotosAtendimento';
+import { KmOdometroAtendimento } from '@/components/fotos/KmOdometroAtendimento';
 
 function buildWhatsAppUrl(phone: string): string {
   const digits = phone.replace(/\D/g, '');
@@ -171,7 +172,7 @@ export function ServiceDetailView({
   onDesfazerRestituicao,
 }: ServiceDetailViewProps) {
   const { photos, isLoading: photosLoading } = useCombinedServicePhotos(service.id);
-  const { isCoordenador, isFullAdmin, role } = useAuth();
+  const { isCoordenador, isFullAdmin, isAssistente, role } = useAuth();
   // DAM (documento e valor) é restrito a admin pleno — Coordenador não vê.
   const canSeeDam = !isCoordenador;
   const isCompleted = service.status === 'completed';
@@ -679,6 +680,12 @@ export function ServiceDetailView({
 
             {/* Fotos: toda a equipe interna adiciona; trocar/remover só administradores
                 plenos (Secretário/Diretor/Supervisor). */}
+            {/* Logística finalizada: o escritório confere as fotos do odômetro e digita o km
+                (alimenta o hodômetro da Frota). Operador e Assistente de Campo não veem. */}
+            {isLogistics && isCompleted && role === 'admin' && !isAssistente && (
+              <KmOdometroAtendimento serviceId={service.id} />
+            )}
+
             {role === 'admin' && (
               <EditarFotosAtendimento serviceId={service.id} isLogistics={isLogistics} podeAlterar={isFullAdmin} />
             )}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  leituraAtual, leiturasPorItem, avisoLeitura, situacaoDo, montarOcupacoes, type Leitura,
+  horimetroEstimado, INICIO_ESTIMATIVA, leituraAtual, leiturasPorItem, avisoLeitura, situacaoDo, montarOcupacoes, type Leitura,
 } from './frotaSituacao';
 
 const L = (valor: number, origem: Leitura['origem'], data: string | null = null, id = 'm1'): Leitura =>
@@ -64,5 +64,29 @@ describe('situação automática', () => {
   });
   it('sem dados de ocupação: ativo = disponível', () => {
     expect(situacaoDo({ id: 'x', is_active: true })).toBe('disponivel');
+  });
+});
+
+describe('horímetro estimado', () => {
+  const base = { valor: 1000, data: '2026-12-15T12:00:00Z', origem: 'abastecimento' as const, unidade: 'h' as const };
+  const S = (completed_at: string | null, worked_hours: number | null) => ({ machinery_id: 'm', completed_at, worked_hours });
+  it('soma só as horas de atendimentos DEPOIS da última leitura', () => {
+    const e = horimetroEstimado(base, [S('2026-12-14T12:00:00Z', 5), S('2026-12-16T12:00:00Z', 3), S('2026-12-17T12:00:00Z', 2.5)]);
+    expect(e).toMatchObject({ valor: 1005.5, horas: 5.5 });
+  });
+  it('nunca conta atendimentos antes de 12/12/2026 (só a partir de hoje)', () => {
+    const antiga = { ...base, data: '2026-01-01T00:00:00Z' };
+    const e = horimetroEstimado(antiga, [S('2026-12-11T12:00:00Z', 50), S('2026-12-12T15:00:00Z', 4)]);
+    expect(e).toMatchObject({ valor: 1004, horas: 4 });
+    expect(INICIO_ESTIMATIVA.startsWith('2026-12-12')).toBe(true);
+  });
+  it('cadastro sem data também só conta a partir de hoje', () => {
+    const e = horimetroEstimado({ ...base, data: null, origem: 'cadastro' }, [S('2026-12-01T12:00:00Z', 9), S('2026-12-13T12:00:00Z', 1)]);
+    expect(e?.horas).toBe(1);
+  });
+  it('sem leitura real, veículo (km) ou sem horas novas: não estima', () => {
+    expect(horimetroEstimado(null, [S('2026-12-20T00:00:00Z', 3)])).toBeNull();
+    expect(horimetroEstimado({ ...base, unidade: 'km' }, [S('2026-12-20T00:00:00Z', 3)])).toBeNull();
+    expect(horimetroEstimado(base, [S('2026-12-20T00:00:00Z', null), S(null, 4)])).toBeNull();
   });
 });

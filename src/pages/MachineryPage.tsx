@@ -48,7 +48,7 @@ import { format } from 'date-fns';
 import { VeiculoCard } from '@/components/frota/VeiculoCard';
 import { FichaVeiculo } from '@/components/frota/FichaVeiculo';
 import { docsPorItem, contarPendencias } from '@/lib/frotaFicha';
-import { leituraAtual, situacaoDo, SITUACOES, type Situacao } from '@/lib/frotaSituacao';
+import { horimetroEstimado, leituraAtual, situacaoDo, SITUACOES, type Situacao } from '@/lib/frotaSituacao';
 import { useFrotaSituacao } from '@/hooks/useFrotaSituacao';
 
 interface MachineryItem {
@@ -109,8 +109,10 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
   const { data: docsValidade = [] } = useFleetDocumentsWithValidade();
   const docsMap = useMemo(() => docsPorItem(docsValidade as any[]), [docsValidade]);
   // Etapa 2: leitura atual (hodômetro/horímetro) e situação automática.
-  const { leituras, ocupacoes } = useFrotaSituacao();
+  const { leituras, ocupacoes, horasPorItem } = useFrotaSituacao();
   const leituraDe = (m: MachineryItem) => leituraAtual(m, leituras[m.id]);
+  // Maquinário: última leitura real + horas trabalhadas nos atendimentos (a partir de 12/12/2026).
+  const estimativaDe = (m: MachineryItem) => horimetroEstimado(leituraDe(m), horasPorItem[m.id]);
   const situacaoDe = (m: MachineryItem) => situacaoDo(m, ocupacoes);
   // Foto do cartão: primeira foto do bem ligado no Patrimônio.
   const fotoPorPatrimonio = useMemo(() => {
@@ -535,6 +537,7 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
               litros={Number((refuelTotals as Record<string, number>)[m.id] || 0)}
               situacao={situacaoDe(m)}
               leitura={leituraDe(m)}
+              estimativa={estimativaDe(m)}
               transitionName={cartaoAnimado === m.id ? 'ficha-foto' : undefined}
               onOpen={() => abrirFicha(m)}
             />
@@ -548,6 +551,8 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
         operadores={fichaItem ? machineryOperators[fichaItem.id] : []}
         situacao={fichaItem ? situacaoDe(fichaItem) : undefined}
         leitura={fichaItem ? leituraDe(fichaItem) : null}
+        estimativa={fichaItem ? estimativaDe(fichaItem) : null}
+        atendimentos={fichaItem ? horasPorItem[fichaItem.id] : []}
         completo={canManage}
         transitionName="ficha-foto"
         onOpenChange={(o) => { if (!o) setFichaId(null); }}

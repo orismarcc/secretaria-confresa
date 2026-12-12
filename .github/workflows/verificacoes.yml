@@ -236,6 +236,9 @@ jobs:
           # Frota etapa 2: manutenção com hodômetro (15.200 = 15200), finalizada e com valor
           mt=$(psql "$LOCAL_DB" -Atc "select mm.hour_meter::float || ' ' || (mm.ended_at is not null) || ' ' || mm.cost::float from public.machinery_maintenance mm join public.machinery m on m.id = mm.machinery_id where m.name = 'Caminhonete E2E'")
           echo "manutenção da caminhonete: $mt"; test "$mt" = "15200 true 350"
+          # Logística: km digitado pelo escritório nas fotos do odômetro (partida e finalização)
+          km=$(psql "$LOCAL_DB" -Atc "select string_agg(event_type || '=' || odometer_km::float, ',' order by event_type) from public.service_photos where service_id = 'e2e00000-0000-0000-0000-000000000034' and odometer_km is not null")
+          echo "km nas fotos do odômetro: $km"; test "$km" = "finish=125512,start=125430"
 
       - name: Desligar
         if: always()

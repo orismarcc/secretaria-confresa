@@ -262,6 +262,29 @@ try {
   await po.waitForTimeout(3000);
   ok(!(await po.getByText(LOG).first().isVisible().catch(() => false)), 'Logística: finalizou com foto do odômetro');
   await opc.close();
+
+  // ─── Escritório: confere as fotos do odômetro e digita o km (Frota) ──────
+  const adm2 = await browser.newContext();
+  const pk = await adm2.newPage();
+  pk.on('pageerror', (e) => console.log('  [erro na página admin]', e.message));
+  await entrar(pk, 'admin.e2e@teste.local');
+  // A finalização do operador sincroniza em segundo plano: espera o atendimento ficar concluído.
+  let quadroKm = false;
+  for (let t = 0; t < 8 && !quadroKm; t++) {
+    await pk.goto(`${BASE}/services?detail=e2e00000-0000-0000-0000-000000000034`);
+    await pk.getByText('Km do odômetro').first().waitFor({ timeout: 10000 }).catch(() => {});
+    quadroKm = await pk.getByText('Km do odômetro').first().isVisible().catch(() => false);
+  }
+  ok(quadroKm, 'Logística: escritório vê o quadro "Km do odômetro" no atendimento finalizado');
+  await pk.getByLabel('Partida (km inicial)').fill('125.430');
+  await pk.getByLabel('Finalização (km final)').fill('125.000');
+  ok(await pk.getByText(/não pode ser menor/).first().isVisible().catch(() => false), 'Logística: km final menor que a partida é recusado');
+  await pk.getByLabel('Finalização (km final)').fill('125.512');
+  ok(await pk.getByText('Percorridos: 82 km').first().isVisible().catch(() => false), 'Logística: mostra a distância percorrida');
+  await pk.getByRole('button', { name: 'Salvar km' }).click();
+  await pk.getByText('Km do odômetro salvo').first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pk.getByText('Km do odômetro salvo').first().isVisible().catch(() => false), 'Logística: km do odômetro salvo');
+  await adm2.close();
 } catch (e) {
   falhas++;
   console.log('✗ erro inesperado:', e.message);

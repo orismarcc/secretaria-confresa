@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAll';
 import {
-  leiturasPorItem, montarOcupacoes, type Leitura, type Ocupacoes,
+  INICIO_ESTIMATIVA, leiturasPorItem, montarOcupacoes, type Leitura, type Ocupacoes, type ServicoHoras,
 } from '@/lib/frotaSituacao';
 
 async function tolerante<T>(fn: () => Promise<T[]>): Promise<T[]> {
@@ -54,6 +54,19 @@ export function useFrotaSituacao(habilitado = true) {
       return data ?? [];
     }),
   });
+  // Horas trabalhadas (horímetro estimado): só atendimentos concluídos a partir de 12/12/2026.
+  const horas = useQuery({
+    queryKey: ['services', 'frota_horas'],
+    enabled: habilitado,
+    queryFn: () => tolerante(() => fetchAllRows<any>(() => supabase
+      .from('services')
+      .select('id, machinery_id, completed_at, worked_hours')
+      .eq('status', 'completed')
+      .not('machinery_id', 'is', null)
+      .not('worked_hours', 'is', null)
+      .gte('completed_at', INICIO_ESTIMATIVA)
+      .order('id', { ascending: true }))),
+  });
   const fotos = useQuery({
     queryKey: ['service_photos', 'odometro'],
     enabled: habilitado,
@@ -83,5 +96,11 @@ export function useFrotaSituacao(habilitado = true) {
     servicos: servicos.data as any[],
   }), [manut.data, viagens.data, servicos.data]);
 
-  return { leituras, ocupacoes };
+  const horasPorItem = useMemo(() => {
+    const map: Record<string, ServicoHoras[]> = {};
+    (horas.data || []).forEach((s: any) => { (map[s.machinery_id] ||= []).push(s); });
+    return map;
+  }, [horas.data]);
+
+  return { leituras, ocupacoes, horasPorItem };
 }
