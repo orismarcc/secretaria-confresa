@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,8 @@ const parseCost = (v: string): number | null => {
   return isNaN(n) ? null : n;
 };
 
-export default function MaintenancePage() {
+/** embedded: dentro da página Frota (sem moldura própria). */
+export default function MaintenancePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { data: maintenances = [], isLoading } = useMaintenances();
   const { data: machinery = [] } = useMachinery();
   const { data: operators = [] } = useOperators();
@@ -201,13 +202,20 @@ export default function MaintenancePage() {
     if (toDelete) deleteM.mutate(toDelete.id, { onSuccess: () => setToDelete(null) });
   };
 
+  const Moldura = embedded ? Fragment : AppLayout;
   return (
-    <AppLayout>
-      <PageHeader
-        title="Manutenções"
-        description="Registro de manutenções e reparos de maquinários"
-        action={{ label: 'Nova manutenção', onClick: openNew, icon: <Plus className="h-4 w-4 mr-2" /> }}
-      />
+    <Moldura>
+      {embedded ? (
+        <div className="mb-4 flex justify-end">
+          <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Nova manutenção</Button>
+        </div>
+      ) : (
+        <PageHeader
+          title="Manutenções"
+          description="Registro de manutenções e reparos de maquinários"
+          action={{ label: 'Nova manutenção', onClick: openNew, icon: <Plus className="h-4 w-4 mr-2" /> }}
+        />
+      )}
 
       {/* ── Métricas (ano em exercício) ── */}
       {!isLoading && (
@@ -493,6 +501,6 @@ export default function MaintenancePage() {
         confirmLabel="Excluir"
         variant="destructive"
       />
-    </AppLayout>
+    </Moldura>
   );
 }

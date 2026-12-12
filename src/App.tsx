@@ -14,8 +14,7 @@ import ProducersPage from "./pages/ProducersPage";
 import OperatorsPage from "./pages/OperatorsPage";
 import DemandTypesPage from "./pages/DemandTypesPage";
 import SettlementsPage from "./pages/SettlementsPage";
-import MachineryPage from "./pages/MachineryPage";
-import TransitoPage from "./pages/TransitoPage";
+import FrotaPage from "./pages/FrotaPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import CalendarPage from "./pages/CalendarPage";
 import DeliveriesPage from "./pages/DeliveriesPage";
@@ -27,7 +26,6 @@ import DAMPage from "./pages/DAMPage";
 import PatrimonyPage from "./pages/PatrimonyPage";
 import SEFAZPage from "./pages/SEFAZPage";
 import AuditPage from "./pages/AuditPage";
-import MaintenancePage from "./pages/MaintenancePage";
 import NotFound from "./pages/NotFound";
 
 // Conecta Confresa (Vitrine da Agricultura Familiar): módulo independente,
@@ -97,14 +95,16 @@ function AppRoutes() {
       <Route path="/operators" element={<ProtectedRoute adminOnly><OperatorsPage /></ProtectedRoute>} />
       <Route path="/demand-types" element={<ProtectedRoute adminOnly><DemandTypesPage /></ProtectedRoute>} />
       <Route path="/settlements" element={<ProtectedRoute adminOnly><SettlementsPage /></ProtectedRoute>} />
-      <Route path="/machinery" element={<ProtectedRoute adminOnly assistenteOk><MachineryPage /></ProtectedRoute>} />
-      <Route path="/transito" element={<ProtectedRoute adminOnly><TransitoPage /></ProtectedRoute>} />
+      <Route path="/frota" element={<ProtectedRoute adminOnly assistenteOk><FrotaPage /></ProtectedRoute>} />
+      {/* Endereços antigos da frota (Frotas, Trânsito, Manutenções) → Frota unificada */}
+      <Route path="/machinery" element={<Navigate to="/frota" replace />} />
+      <Route path="/transito" element={<Navigate to="/frota?aba=multas" replace />} />
       {/* Conecta Confresa: guardado para lançar depois (lib/funcionalidades.ts). */}
       {CONECTA_CONFRESA_HABILITADO && <Route path="/conecta-confresa" element={<ProtectedRoute adminOnly><Suspense fallback={<Loading />}><VitrinePage /></Suspense></ProtectedRoute>} />}
       {/* Endereço antigo (Fase 1) → novo nome */}
       {CONECTA_CONFRESA_HABILITADO && <Route path="/agricultura-familiar" element={<Navigate to="/conecta-confresa" replace />} />}
       <Route path="/field-services" element={<ProtectedRoute adminOnly assistenteOk><FieldServicesPage /></ProtectedRoute>} />
-      <Route path="/maintenance" element={<ProtectedRoute adminOnly><MaintenancePage /></ProtectedRoute>} />
+      <Route path="/maintenance" element={<Navigate to="/frota?aba=manutencoes" replace />} />
       <Route path="/analytics" element={<ProtectedRoute adminOnly><AnalyticsPage /></ProtectedRoute>} />
       <Route path="/calendar" element={<ProtectedRoute adminOnly><CalendarPage /></ProtectedRoute>} />
       <Route path="/deliveries" element={<ProtectedRoute adminOnly><DeliveriesPage /></ProtectedRoute>} />

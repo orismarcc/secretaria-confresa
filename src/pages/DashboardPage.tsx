@@ -514,7 +514,7 @@ export default function DashboardPage() {
                 {ongoingMaintenances.map((m: any) => (
                   <button
                     key={m.id}
-                    onClick={() => navigate('/maintenance')}
+                    onClick={() => navigate('/frota?aba=manutencoes')}
                     className="w-full text-left rounded-lg border border-amber-300 bg-amber-50/60 p-2 sm:p-3 hover:bg-amber-50 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-1">

@@ -116,8 +116,8 @@ try {
   ok(cardTermo, 'Entregas: card mostra o termo anexado');
 
   // ─── Frotas: cadastro de veículo com dados técnicos ──────────────────────
-  await pa.goto(`${BASE}/machinery`);
-  await pa.getByRole('tab', { name: /Veículos/ }).click();
+  await pa.goto(`${BASE}/frota`);
+  await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
   await pa.getByRole('button', { name: /Novo Veículo/ }).click();
   const dlgV = pa.getByRole('dialog').filter({ hasText: 'Novo Veículo' });
   await dlgV.waitFor({ timeout: 15000 });

@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   ClipboardList,
   Users,
-  Wrench,
   Building2,
   FileText,
   LogOut,
@@ -20,7 +19,6 @@ import {
   Receipt,
   Landmark,
   History,
-  Hammer,
   Car,
   Sprout,
   FileStack,
@@ -48,9 +46,8 @@ const adminNavItems = [
   { path: '/demand-types', label: 'Serviços', icon: FileText },
   { path: '/settlements', label: 'Assentamentos', icon: Landmark },
   { path: '/associacoes', label: 'Associações', icon: Handshake },
-  { path: '/machinery', label: 'Frotas', icon: Wrench },
-  { path: '/transito', label: 'Trânsito', icon: Car },
-  { path: '/maintenance', label: 'Manutenções', icon: Hammer },
+  // Frota unificada (antes: Frotas, Trânsito e Manutenções).
+  { path: '/frota', label: 'Frota', icon: Car },
   { path: '/patrimony', label: 'Patrimônio', icon: Building2 },
   // Conecta Confresa: guardado para lançar depois (lib/funcionalidades.ts).
   ...(CONECTA_CONFRESA_HABILITADO ? [{ path: '/conecta-confresa', label: 'Conecta Confresa', icon: Sprout }] : []),
@@ -63,10 +60,10 @@ const operatorNavItems = [
   { path: '/operator', label: 'Meus Atendimentos', icon: ClipboardList },
 ];
 
-// Assistente de Campo: acesso restrito a Atendimentos (por operador) e Maquinários.
+// Assistente de Campo: acesso restrito a Atendimentos (por operador) e Frota (só veículos/máquinas).
 const assistenteNavItems = [
   { path: '/field-services', label: 'Atendimentos', icon: ClipboardList },
-  { path: '/machinery', label: 'Frotas', icon: Wrench },
+  { path: '/frota', label: 'Frota', icon: Car },
 ];
 
 export function AppLayout({ children }: AppLayoutProps) {

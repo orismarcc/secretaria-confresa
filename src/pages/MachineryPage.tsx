@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/PageHeader';
 import { textIncludes } from '@/lib/text';
@@ -20,7 +21,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Pencil, Trash2, Wrench, Droplet, User, FileText, Car, Link2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Wrench, Droplet, User, FileText, Car, Link2, LayoutGrid, List, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useMachinery,
@@ -30,6 +31,7 @@ import {
   useDeleteMachinery,
   useOperatorMachineryMap,
   useMachineryRefuelTotals,
+  useFleetDocumentsWithValidade,
 } from '@/hooks/useSupabaseData';
 import { useOperators } from '@/hooks/useOperatorData';
 import { MachineryRefuelDialog, FUEL_TYPES } from '@/components/MachineryRefuelDialog';
@@ -43,6 +45,9 @@ import { TECNICO_VAZIO, tecnicoDoItem, tecnicoParaGravar, validarTecnico, type D
 import { statusVencimento, vencClasses, vencLabel } from '@/lib/vencimento';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { VeiculoCard } from '@/components/frota/VeiculoCard';
+import { FichaVeiculo } from '@/components/frota/FichaVeiculo';
+import { docsPorItem, contarPendencias } from '@/lib/frotaFicha';
 
 interface MachineryItem {
   id: string;
@@ -72,7 +77,20 @@ interface MachineryItem {
 
 const NO_FUEL = '__none__';
 
-export default function MachineryPage() {
+type Visao = 'cartoes' | 'lista';
+const VISAO_KEY = 'frota.visao';
+const lerVisao = (): Visao => {
+  try { return localStorage.getItem(VISAO_KEY) === 'lista' ? 'lista' : 'cartoes'; } catch { return 'cartoes'; }
+};
+
+// Animação da foto do cartão até a ficha (só em navegadores que suportam e
+// quando a pessoa não pediu "menos movimento"; nos demais, abre normalmente).
+const podeAnimar = () =>
+  typeof document !== 'undefined' && 'startViewTransition' in document &&
+  !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** embedded: dentro da página Frota (sem moldura própria nem alertas, que ficam no topo da Frota). */
+export default function MachineryPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { isAssistente } = useAuth();
   const { toast } = useToast();
   // Assistente de Campo: só vê e ABASTECE — não cria/edita/exclui maquinário.
@@ -86,6 +104,15 @@ export default function MachineryPage() {
   const { data: operators = [] } = useOperators();
   const { data: opMachineryMap = {} } = useOperatorMachineryMap();
   const { data: refuelTotals = {} } = useMachineryRefuelTotals();
+  const { data: docsValidade = [] } = useFleetDocumentsWithValidade();
+  const docsMap = useMemo(() => docsPorItem(docsValidade as any[]), [docsValidade]);
+  // Foto do cartão: primeira foto do bem ligado no Patrimônio.
+  const fotoPorPatrimonio = useMemo(() => {
+    const map: Record<string, string> = {};
+    (bensPatrimonio as { id: string; image_url?: string | null }[]).forEach((b) => { if (b.image_url) map[b.id] = b.image_url; });
+    return map;
+  }, [bensPatrimonio]);
+  const fotoDe = (m: MachineryItem) => (m.patrimony_id ? fotoPorPatrimonio[m.patrimony_id] ?? null : null);
 
   // Mapa maquinário → nomes de operadores (a partir do vínculo em Operadores).
   const machineryOperators = (() => {
@@ -107,6 +134,11 @@ export default function MachineryPage() {
   const [toDelete, setToDelete] = useState<MachineryItem | null>(null);
   const [refuelMachine, setRefuelMachine] = useState<MachineryItem | null>(null);
   const [docsMachine, setDocsMachine] = useState<MachineryItem | null>(null);
+  const [visao, setVisaoState] = useState<Visao>(lerVisao);
+  const setVisao = (v: Visao) => { setVisaoState(v); try { localStorage.setItem(VISAO_KEY, v); } catch { /* sem armazenamento */ } };
+  const [soPendencias, setSoPendencias] = useState(false);
+  const [fichaId, setFichaId] = useState<string | null>(null);
+  const [cartaoAnimado, setCartaoAnimado] = useState<string | null>(null);
 
   // Form state
   const [formName, setFormName] = useState('');
@@ -128,12 +160,26 @@ export default function MachineryPage() {
   const isVeiculoTab = tab === 'veiculo';
   const singular = isVeiculoTab ? 'Veículo' : 'Maquinário';
 
-  const filtered = (isVeiculoTab ? veiculos : maquinarios).filter((m: MachineryItem) =>
+  const pendenciasDe = (m: MachineryItem) => contarPendencias(m, docsMap[m.id]);
+  const daAba = isVeiculoTab ? veiculos : maquinarios;
+  const comPendencia = daAba.filter((m: MachineryItem) => pendenciasDe(m) > 0).length;
+  const filtered = daAba.filter((m: MachineryItem) =>
+    (!soPendencias || pendenciasDe(m) > 0) && (
     textIncludes(m.name, search) ||
     textIncludes(m.patrimony_number, search) ||
     textIncludes(m.placa, search) ||
-    textIncludes(m.modelo, search)
+    textIncludes(m.modelo, search))
   );
+  const fichaItem = fichaId ? (machinery as MachineryItem[]).find((m) => m.id === fichaId) ?? null : null;
+
+  const abrirFicha = (m: MachineryItem) => {
+    if (!podeAnimar()) { setFichaId(m.id); return; }
+    // 1) marca a foto do cartão; 2) na troca, a marca passa para a foto da ficha.
+    flushSync(() => setCartaoAnimado(m.id));
+    (document as any).startViewTransition(() => {
+      flushSync(() => { setCartaoAnimado(null); setFichaId(m.id); });
+    });
+  };
 
   const openCreateForm = () => {
     setEditing(null);
@@ -343,6 +389,9 @@ export default function MachineryPage() {
       header: '',
       render: (m: MachineryItem) => (
         <div className="flex gap-1">
+          <Button variant="ghost" size="icon" onClick={() => abrirFicha(m)} title="Ficha">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => setDocsMachine(m)} title="Documentação">
             <FileText className="h-4 w-4 text-primary" />
           </Button>
@@ -369,37 +418,44 @@ export default function MachineryPage() {
     },
   ];
 
+  const Moldura = embedded ? Fragment : AppLayout;
+
   if (isLoading) {
     return (
-      <AppLayout>
-        <PageHeader title="Frotas" description="Maquinários, veículos e documentação" />
+      <Moldura>
+        {!embedded && <PageHeader title="Frotas" description="Maquinários, veículos e documentação" />}
         <div className="space-y-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
-      </AppLayout>
+      </Moldura>
     );
   }
 
   return (
-    <AppLayout>
-      <PageHeader
-        title="Frotas"
-        description="Maquinários, veículos, abastecimento e documentação"
-        action={canManage ? { label: `Novo ${singular}`, onClick: openCreateForm, icon: <Plus className="h-4 w-4 mr-2" /> } : undefined}
-      />
+    <Moldura>
+      {!embedded && (
+        <PageHeader
+          title="Frotas"
+          description="Maquinários, veículos, abastecimento e documentação"
+          action={canManage ? { label: `Novo ${singular}`, onClick: openCreateForm, icon: <Plus className="h-4 w-4 mr-2" /> } : undefined}
+        />
+      )}
 
-      {/* Alertas de vencimento (documentos + CNH) */}
-      <div className="mb-4">
-        <FleetAlerts />
-      </div>
+      {/* Alertas de vencimento (documentos + CNH). Dentro da Frota ficam no topo da página. */}
+      {!embedded && (
+        <div className="mb-4">
+          <FleetAlerts />
+        </div>
+      )}
 
       {/* Custo por hora-máquina (seção própria, recolhida por padrão) */}
       <div className="mb-4">
         <CustoMaquinasPanel />
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as 'maquinario' | 'veiculo')} className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'maquinario' | 'veiculo')}>
         <TabsList>
           <TabsTrigger value="maquinario" className="gap-2">
             <Wrench className="h-4 w-4" /> Maquinários
@@ -411,16 +467,71 @@ export default function MachineryPage() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
-
-      <div className="mb-4">
-        <SearchInput value={search} onChange={setSearch} placeholder={`Buscar ${singular.toLowerCase()}...`} className="max-w-md" />
+        {embedded && canManage && (
+          <Button onClick={openCreateForm}><Plus className="h-4 w-4 mr-2" /> Novo {singular}</Button>
+        )}
       </div>
 
-      <DataTable
-        data={filtered}
-        columns={columns}
-        keyExtractor={(m) => m.id}
-        emptyMessage={`Nenhum ${singular.toLowerCase()} cadastrado`}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={search} onChange={setSearch} placeholder={`Buscar ${singular.toLowerCase()}...`} className="max-w-md flex-1 min-w-[200px]" />
+        <Button
+          variant={soPendencias ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setSoPendencias((v) => !v)}
+          className={cn(!soPendencias && comPendencia > 0 && 'border-red-500/40 text-red-700')}
+          aria-pressed={soPendencias}
+        >
+          <AlertTriangle className="h-4 w-4 mr-1.5" /> Com pendências ({comPendencia})
+        </Button>
+        <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Forma de exibição">
+          <Button variant={visao === 'cartoes' ? 'secondary' : 'ghost'} size="sm" className="h-8 px-2.5" onClick={() => setVisao('cartoes')} aria-pressed={visao === 'cartoes'} title="Cartões">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button variant={visao === 'lista' ? 'secondary' : 'ghost'} size="sm" className="h-8 px-2.5" onClick={() => setVisao('lista')} aria-pressed={visao === 'lista'} title="Lista">
+            <List className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {visao === 'lista' ? (
+        <DataTable
+          data={filtered}
+          columns={columns}
+          keyExtractor={(m) => m.id}
+          emptyMessage={`Nenhum ${singular.toLowerCase()} cadastrado`}
+        />
+      ) : filtered.length === 0 ? (
+        <p className="text-center text-muted-foreground py-12 border rounded-xl">
+          {soPendencias ? 'Nenhum item com pendência.' : `Nenhum ${singular.toLowerCase()} cadastrado`}
+        </p>
+      ) : (
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {filtered.map((m: MachineryItem) => (
+            <VeiculoCard
+              key={m.id}
+              m={m}
+              foto={fotoDe(m)}
+              docs={docsMap[m.id]}
+              pendencias={pendenciasDe(m)}
+              operadores={machineryOperators[m.id]}
+              litros={Number((refuelTotals as Record<string, number>)[m.id] || 0)}
+              transitionName={cartaoAnimado === m.id ? 'ficha-foto' : undefined}
+              onOpen={() => abrirFicha(m)}
+            />
+          ))}
+        </div>
+      )}
+
+      <FichaVeiculo
+        item={fichaItem}
+        foto={fichaItem ? fotoDe(fichaItem) : null}
+        operadores={fichaItem ? machineryOperators[fichaItem.id] : []}
+        completo={canManage}
+        transitionName="ficha-foto"
+        onOpenChange={(o) => { if (!o) setFichaId(null); }}
+        onDocumentos={() => fichaItem && setDocsMachine(fichaItem)}
+        onAbastecer={() => fichaItem && setRefuelMachine(fichaItem)}
+        onEditar={canManage ? () => { if (fichaItem) { setFichaId(null); openEditForm(fichaItem); } } : undefined}
       />
 
       {/* Form Dialog */}
@@ -628,6 +739,6 @@ export default function MachineryPage() {
         machineryId={docsMachine?.id ?? null}
         machineryName={docsMachine?.name}
       />
-    </AppLayout>
+    </Moldura>
   );
 }
