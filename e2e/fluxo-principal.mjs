@@ -140,6 +140,7 @@ try {
     'Frota: cartão mostra "Disponível" e o hodômetro do cadastro (15.000 km)');
   await pa.goto(`${BASE}/frota?aba=manutencoes`);
   await pa.getByRole('tab', { name: /Em aberto/ }).waitFor({ timeout: 15000 });
+  await pa.getByText(/Nenhuma manutenção/).first().waitFor({ timeout: 15000 }).catch(() => {});
   ok(await pa.getByText(/Nenhuma manutenção/).first().isVisible().catch(() => false), 'Manutenções: aba "Em aberto" vazia no início');
   await pa.getByRole('button', { name: /Nova manutenção/ }).click();
   const dlgM = pa.getByRole('dialog').filter({ hasText: 'Nova manutenção' });
