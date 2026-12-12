@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validarKm } from './KmOdometroAtendimento';
+import { validarKm } from './kmOdometro';
 
 describe('validarKm', () => {
   it('calcula a distância ("125.430" = 125 mil)', () => {
