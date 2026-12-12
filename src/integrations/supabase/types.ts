@@ -3387,6 +3387,16 @@ export type Database = {
           status: string
           termo_id: string | null
           updated_at: string
+          aprovado_em: string | null
+          aprovado_por: string | null
+          chegada_em: string | null
+          km_chegada: number | null
+          km_saida: number | null
+          motivo_recusa: string | null
+          retorno_previsto: string | null
+          saida_em: string | null
+          saida_prevista: string | null
+          solicitado_por: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3406,6 +3416,16 @@ export type Database = {
           status?: string
           termo_id?: string | null
           updated_at?: string
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          chegada_em?: string | null
+          km_chegada?: number | null
+          km_saida?: number | null
+          motivo_recusa?: string | null
+          retorno_previsto?: string | null
+          saida_em?: string | null
+          saida_prevista?: string | null
+          solicitado_por?: string | null
         }
         Update: {
           condutor_id?: string | null
@@ -3424,6 +3444,16 @@ export type Database = {
           status?: string
           termo_id?: string | null
           updated_at?: string
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          chegada_em?: string | null
+          km_chegada?: number | null
+          km_saida?: number | null
+          motivo_recusa?: string | null
+          retorno_previsto?: string | null
+          saida_em?: string | null
+          saida_prevista?: string | null
+          solicitado_por?: string | null
         }
         Relationships: [
           {

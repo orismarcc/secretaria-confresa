@@ -90,3 +90,11 @@ describe('horímetro estimado', () => {
     expect(horimetroEstimado(base, [S('2026-12-20T00:00:00Z', null), S(null, 4)])).toBeNull();
   });
 });
+
+describe('leituras de viagem', () => {
+  it('km de viagem conta para veículo e não para maquinário', () => {
+    const l = [{ machinery_id: 'm', valor: 15230, data: '2027-01-10T18:00:00Z', origem: 'viagem' as const, ref: 'v1' }];
+    expect(leituraAtual({ kind: 'veiculo', hodometro_atual: 15000 }, l)).toMatchObject({ valor: 15230, origem: 'viagem' });
+    expect(leituraAtual({ kind: 'maquinario', horimetro_atual: 100 }, l)).toMatchObject({ valor: 100, origem: 'cadastro' });
+  });
+});

@@ -44,6 +44,16 @@ export function useFrotaSituacao(habilitado = true) {
       return data ?? [];
     }),
   });
+  // Km de saída/chegada das viagens (etapa 3a).
+  const kmViagens = useQuery({
+    queryKey: ['viagens', 'km'],
+    enabled: habilitado,
+    queryFn: () => tolerante(() => fetchAllRows<any>(() => supabase
+      .from('viagens')
+      .select('id, machinery_id, km_saida, km_chegada, saida_em, chegada_em, saida_prevista, data_saida')
+      .or('km_saida.not.is.null,km_chegada.not.is.null')
+      .order('id', { ascending: true }))),
+  });
   const servicos = useQuery({
     queryKey: ['services', 'frota_em_servico'],
     enabled: habilitado,
@@ -83,12 +93,17 @@ export function useFrotaSituacao(habilitado = true) {
     (manut.data || []).forEach((r: any) => {
       if (r.hour_meter != null) l.push({ machinery_id: r.machinery_id, valor: Number(r.hour_meter), data: r.started_at, origem: 'manutencao' });
     });
+    (kmViagens.data || []).forEach((v: any) => {
+      const quando = v.saida_em || v.saida_prevista || v.data_saida;
+      if (v.km_saida != null) l.push({ machinery_id: v.machinery_id, valor: Number(v.km_saida), data: quando, origem: 'viagem', ref: v.id });
+      if (v.km_chegada != null) l.push({ machinery_id: v.machinery_id, valor: Number(v.km_chegada), data: v.chegada_em || quando, origem: 'viagem', ref: v.id });
+    });
     (fotos.data || []).forEach((r: any) => {
       const mid = r.services?.machinery_id;
       if (mid) l.push({ machinery_id: mid, valor: Number(r.odometer_km), data: r.captured_at || r.created_at, origem: 'logistica' });
     });
     return leiturasPorItem(l);
-  }, [abast.data, manut.data, fotos.data]);
+  }, [abast.data, manut.data, fotos.data, kmViagens.data]);
 
   const ocupacoes: Ocupacoes = useMemo(() => montarOcupacoes({
     manutencoes: manut.data as any[],

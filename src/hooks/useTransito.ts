@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyDbError } from '@/lib/dbErrors';
+import { fetchAllRows } from '@/lib/fetchAll';
 
 // ─── tipos ───────────────────────────────────────────────────────────────────
 export interface Condutor {
@@ -21,7 +22,13 @@ export interface Viagem {
   origem: string | null; destino: string | null;
   nad: string | null; finalidade: string | null; data_saida: string | null; data_retorno: string | null;
   status: string; observacao: string | null;
-  machinery?: { name: string; patrimony_number: string } | null;
+  // Etapa 3a: horário previsto, saída/chegada reais, km e aprovação.
+  saida_prevista?: string | null; retorno_previsto?: string | null;
+  saida_em?: string | null; chegada_em?: string | null;
+  km_saida?: number | null; km_chegada?: number | null;
+  solicitado_por?: string | null; aprovado_por?: string | null; aprovado_em?: string | null;
+  motivo_recusa?: string | null;
+  machinery?: { name: string; patrimony_number: string; placa?: string | null } | null;
   condutores?: { name: string } | null;
 }
 export interface Multa {
@@ -44,9 +51,11 @@ export const MULTA_STATUS: { value: string; label: string }[] = [
   { value: 'cancelada', label: 'Cancelada' },
 ];
 export const VIAGEM_STATUS: { value: string; label: string }[] = [
-  { value: 'programada', label: 'Programada' },
-  { value: 'em_andamento', label: 'Em andamento' },
+  { value: 'solicitada', label: 'Pedido' },
+  { value: 'programada', label: 'Aprovada' },
+  { value: 'em_andamento', label: 'Em viagem' },
   { value: 'concluida', label: 'Concluída' },
+  { value: 'recusada', label: 'Recusada' },
   { value: 'cancelada', label: 'Cancelada' },
 ];
 export const multaStatusLabel = (v: string) => MULTA_STATUS.find((s) => s.value === v)?.label || v;
@@ -138,11 +147,12 @@ export function useViagens() {
   return useQuery({
     queryKey: ['viagens'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('viagens')
-        .select('id, machinery_id, condutor_id, termo_id, origem, destino, nad, finalidade, data_saida, data_retorno, status, observacao, machinery(name, patrimony_number), condutores(name)')
-        .order('data_saida', { ascending: false, nullsFirst: false });
-      if (error) throw error;
-      return (data ?? []) as any as Viagem[];
+      // Em lotes: o Supabase devolve no máximo 1000 linhas por consulta.
+      const data = await fetchAllRows<any>(() => supabase.from('viagens')
+        .select('id, machinery_id, condutor_id, termo_id, origem, destino, nad, finalidade, data_saida, data_retorno, status, observacao, saida_prevista, retorno_previsto, saida_em, chegada_em, km_saida, km_chegada, solicitado_por, aprovado_por, aprovado_em, motivo_recusa, machinery(name, patrimony_number, placa), condutores(name)')
+        .order('data_saida', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: true }));
+      return data as Viagem[];
     },
   });
 }
@@ -157,6 +167,19 @@ export function useSaveViagem() {
     onError: (e: Error) => toast({ title: 'Erro ao salvar viagem', description: friendlyDbError(e), variant: 'destructive' }),
   });
 }
+/** Um passo do fluxo (aprovar, recusar, saída, chegada, cancelar, ajustar km) com mensagem própria. */
+export function useAcaoViagem() {
+  const { toast } = useToast(); const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown>; msg: string }) => {
+      const { error } = await supabase.from('viagens').update({ ...patch, updated_at: new Date().toISOString() } as any).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ['viagens'] }); toast({ title: v.msg }); },
+    onError: (e: Error) => toast({ title: 'Não foi possível concluir', description: friendlyDbError(e), variant: 'destructive' }),
+  });
+}
+
 export function useDeleteViagem() {
   const { toast } = useToast(); const qc = useQueryClient();
   return useMutation({

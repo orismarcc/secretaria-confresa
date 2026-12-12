@@ -239,6 +239,9 @@ jobs:
           # Logística: km digitado pelo escritório nas fotos do odômetro (partida e finalização)
           km=$(psql "$LOCAL_DB" -Atc "select string_agg(event_type || '=' || odometer_km::float, ',' order by event_type) from public.service_photos where service_id = 'e2e00000-0000-0000-0000-000000000034' and odometer_km is not null")
           echo "km nas fotos do odômetro: $km"; test "$km" = "finish=125512,start=125430"
+          # Viagem (etapa 3a): aprovada por quem agendou, com saída/chegada e km
+          vg=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || v.km_saida::float || ' ' || v.km_chegada::float || ' ' || (v.aprovado_por is not null) || ' ' || (v.saida_em is not null and v.chegada_em is not null) from public.viagens v where v.finalidade = 'Reunião E2E'")
+          echo "viagem: $vg"; test "$vg" = "concluida 15300 15450 true true"
 
       - name: Desligar
         if: always()

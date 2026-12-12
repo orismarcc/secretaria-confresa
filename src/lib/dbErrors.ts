@@ -42,6 +42,20 @@ export function friendlyDbError(error: unknown): string {
     return 'Este operador já tem um cadastro de condutor.';
   }
 
+  // Viagens (etapa 3a): agenda, aprovação e saída
+  if (/viagens_sem_conflito_veiculo/i.test(msg)) {
+    return 'Este veículo já tem uma viagem aprovada nesse horário. Escolha outro horário ou outro veículo.';
+  }
+  if (/viagens_sem_conflito_condutor/i.test(msg)) {
+    return 'Este condutor já está em outra viagem aprovada nesse horário.';
+  }
+  if (/viagens_finalidade_obrigatoria/i.test(msg)) return 'Informe a finalidade da viagem.';
+  if (/viagens_periodo_ok|viagens_previsao_completa/i.test(msg)) return 'O retorno previsto deve ser depois da saída prevista.';
+  if (/viagens_km_ok/i.test(msg)) return 'O km da chegada não pode ser menor que o km da saída.';
+  if (/viagens_chegada_ok/i.test(msg)) return 'A hora da chegada não pode ser antes da saída.';
+  if (/viagens_recusa_com_motivo/i.test(msg)) return 'Informe o motivo da recusa.';
+  if (/Somente o escritório|não pode sair|não pode ser reservado/i.test(msg)) return msg;
+
   // Frota/Trânsito: exclusão bloqueada para preservar o histórico
   if (/update or delete on table "machinery" violates foreign key/i.test(msg)) {
     return 'Este item tem histórico (abastecimentos, manutenções, documentos, viagens ou multas) e não pode ser excluído. Para tirá-lo de uso, inative-o.';

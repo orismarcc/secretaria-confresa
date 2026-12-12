@@ -170,6 +170,49 @@ try {
   ok(await pa.getByText(/Nenhuma manutenção em aberto/).first().isVisible().catch(() => false), 'Manutenções: finalizada sai de "Em aberto"');
   await pa.getByRole('tab', { name: /Histórico/ }).click();
   ok(await pa.getByText('Troca de pneu E2E').first().isVisible().catch(() => false), 'Manutenções: aparece no Histórico');
+
+  // ─── Frota etapa 3a: viagem agendada → saída → chegada (km) ─────────────
+  const amanha = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const novaViagem = async (finalidade) => {
+    await pa.getByRole('button', { name: /Nova viagem/ }).click();
+    const d = pa.getByRole('dialog').filter({ hasText: 'Nova viagem' });
+    await d.waitFor({ timeout: 15000 });
+    await d.getByRole('combobox', { name: 'Veículo' }).click();
+    await pa.getByRole('option', { name: /Caminhonete E2E/ }).click();
+    await d.locator('#viagem-finalidade').fill(finalidade);
+    await d.locator('#viagem-saida-data').fill(amanha);
+    await d.locator('#viagem-retorno-data').fill(amanha);
+    return d;
+  };
+  await pa.goto(`${BASE}/frota?aba=viagens`);
+  const dV = await novaViagem('Reunião E2E');
+  await dV.getByRole('button', { name: 'Agendar (aprovada)' }).click();
+  await pa.getByRole('button', { name: 'Registrar saída' }).first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.getByRole('button', { name: 'Registrar saída' }).first().isVisible().catch(() => false), 'Viagens: agendada aparece na Agenda');
+  const dC = await novaViagem('Conflito E2E');
+  ok(await dC.getByText(/já tem viagem aprovada nesse horário/).isVisible().catch(() => false)
+    && await dC.getByRole('button', { name: 'Agendar (aprovada)' }).isDisabled().catch(() => false),
+    'Viagens: mesmo veículo no mesmo horário é bloqueado');
+  await dC.getByRole('button', { name: 'Cancelar' }).click();
+  await pa.getByRole('button', { name: 'Registrar saída' }).first().click();
+  const dS = pa.getByRole('dialog').filter({ hasText: 'Registrar saída' });
+  await dS.locator('#reg-km').fill('15.300');
+  await dS.getByRole('button', { name: 'Confirmar saída' }).click();
+  await pa.getByRole('button', { name: 'Registrar chegada' }).first().waitFor({ timeout: 15000 }).catch(() => {});
+  await pa.getByRole('button', { name: 'Registrar chegada' }).first().click();
+  const dCh = pa.getByRole('dialog').filter({ hasText: 'Registrar chegada' });
+  await dCh.locator('#reg-km').fill('15.250');
+  ok(await dCh.getByText(/não pode ser menor que o da saída/).isVisible().catch(() => false), 'Viagens: km da chegada menor que o da saída é recusado');
+  await dCh.locator('#reg-km').fill('15.450');
+  await dCh.getByRole('button', { name: 'Confirmar chegada' }).click();
+  await pa.getByText(/Chegada registrada/).first().waitFor({ timeout: 15000 }).catch(() => {});
+  await pa.getByRole('tab', { name: /Histórico/ }).click();
+  ok(await pa.getByText(/150 km rodados/).first().isVisible().catch(() => false), 'Viagens: concluída no Histórico com 150 km rodados');
+  await pa.goto(`${BASE}/frota`);
+  await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
+  await cardCam().waitFor({ timeout: 15000 }).catch(() => {});
+  await pa.waitForTimeout(1500);
+  ok(/15\.450 km/.test(await cardCam().innerText().catch(() => '')), 'Frota: hodômetro sobe com o km da chegada da viagem (15.450 km)');
   await adm.close();
 
   // ─── Visitante sem login: painel público de transparência ────────────────

@@ -8,13 +8,15 @@
 // painel nem ficar escondido.
 import { numeroOuNulo } from './frotaTecnico';
 
-export type OrigemLeitura = 'cadastro' | 'abastecimento' | 'manutencao' | 'logistica';
+export type OrigemLeitura = 'cadastro' | 'abastecimento' | 'manutencao' | 'logistica' | 'viagem';
 
 export interface Leitura {
   machinery_id: string;
   valor: number;
   data: string | null;
   origem: OrigemLeitura;
+  /** id do registro de origem (ex.: a viagem), para não comparar uma leitura com ela mesma */
+  ref?: string;
 }
 
 export interface LeituraAtual {
@@ -29,6 +31,7 @@ export const ORIGEM_LABEL: Record<OrigemLeitura, string> = {
   abastecimento: 'abastecimento',
   manutencao: 'manutenção',
   logistica: 'foto do odômetro',
+  viagem: 'viagem',
 };
 
 const num = (v: unknown): number | null => {
@@ -58,7 +61,7 @@ export function leituraAtual(
   const unidade = unidadeDo(item.kind);
   const doCadastro = num(unidade === 'km' ? item.hodometro_atual : item.horimetro_atual);
   const candidatas: Leitura[] = leituras.filter((l) =>
-    num(l.valor) != null && (l.origem !== 'logistica' || unidade === 'km'));
+    num(l.valor) != null && ((l.origem !== 'logistica' && l.origem !== 'viagem') || unidade === 'km'));
   // Data do cadastro = última edição do item (conservador: na estimativa, só
   // contam horas trabalhadas DEPOIS dela — nunca soma duas vezes).
   if (doCadastro != null) candidatas.push({ machinery_id: '', valor: doCadastro, data: item.updated_at ?? null, origem: 'cadastro' });
