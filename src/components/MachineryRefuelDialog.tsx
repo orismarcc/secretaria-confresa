@@ -21,6 +21,8 @@ import {
   type MachineryRefuel,
 } from '@/hooks/useSupabaseData';
 import { useAuth } from '@/contexts/AuthContext';
+import { numeroOuNulo } from '@/lib/frotaTecnico';
+import { avisoLeitura, type LeituraAtual } from '@/lib/frotaSituacao';
 
 export const FUEL_TYPES = ['Diesel S10', 'Diesel S500', 'Gasolina'] as const;
 
@@ -31,6 +33,10 @@ interface MachineryRefuelDialogProps {
   machineryName?: string;
   /** Combustível padrão da máquina (pré-seleciona no formulário). */
   defaultFuelType?: string | null;
+  /** 'veiculo' mede em km (hodômetro); maquinário em horas (horímetro). */
+  kind?: string | null;
+  /** Última leitura conhecida — só para avisar se digitarem um valor menor. */
+  leituraAtual?: LeituraAtual | null;
 }
 
 const fmtL = (n: number) => `${(Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} L`;
@@ -42,8 +48,10 @@ async function openReceipt(path: string) {
 }
 
 export function MachineryRefuelDialog({
-  open, onOpenChange, machineryId, machineryName, defaultFuelType,
+  open, onOpenChange, machineryId, machineryName, defaultFuelType, kind, leituraAtual,
 }: MachineryRefuelDialogProps) {
+  const veiculo = kind === 'veiculo';
+  const unidade = veiculo ? 'km' : 'h';
   const { isAssistente } = useAuth();
   // Assistente de Campo registra abastecimento, mas NÃO exclui.
   const canDeleteRefuel = !isAssistente;
@@ -135,7 +143,8 @@ export function MachineryRefuelDialog({
         note: note.trim() || null,
         receipt_path,
         price_per_liter: numOuNull(preco),
-        hour_meter: numOuNull(horimetro),
+        // "15.000" = 15 mil (mesma regra do cadastro técnico)
+        hour_meter: numeroOuNulo(horimetro),
       });
       resetForm();
     } catch {
@@ -205,10 +214,13 @@ export function MachineryRefuelDialog({
                   <Input id="refuel-preco" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="Ex: 6,29" inputMode="decimal" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="refuel-horimetro">Horímetro (h)</Label>
+                  <Label htmlFor="refuel-horimetro">{veiculo ? 'Hodômetro (km)' : 'Horímetro (h)'}</Label>
                   <Input id="refuel-horimetro" value={horimetro} onChange={(e) => setHorimetro(e.target.value)} placeholder="Opcional" inputMode="decimal" />
                 </div>
               </div>
+              {avisoLeitura(horimetro, leituraAtual ?? null) && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-400 -mt-1">{avisoLeitura(horimetro, leituraAtual ?? null)}</p>
+              )}
               <p className="text-[11px] text-muted-foreground -mt-1">O preço entra no cálculo do custo por hora-máquina.</p>
               <div className="space-y-1.5">
                 <Label htmlFor="refuel-note">Observação (opcional)</Label>
@@ -267,7 +279,7 @@ export function MachineryRefuelDialog({
                               {' '}· R$ {Number(r.price_per_liter).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}/L
                             </span>
                           )}
-                          {r.hour_meter != null && <span className="font-normal text-muted-foreground"> · {Number(r.hour_meter).toLocaleString('pt-BR')} h</span>}
+                          {r.hour_meter != null && <span className="font-normal text-muted-foreground"> · {Number(r.hour_meter).toLocaleString('pt-BR')} {unidade}</span>}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {fmtDateTime(r.refueled_at)}{r.note ? ` — ${r.note}` : ''}

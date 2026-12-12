@@ -1,9 +1,10 @@
-import { Car, Wrench, User, Droplet, Link2 } from 'lucide-react';
+import { Car, Wrench, User, Droplet, Link2, Gauge } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { statusVencimento, vencClasses } from '@/lib/vencimento';
 import { vinculoBadgeClass, vinculoLabel } from '@/lib/vinculo';
 import { DOCS_CARTAO } from '@/lib/frotaFicha';
+import { formatarLeitura, situacaoInfo, type LeituraAtual, type Situacao } from '@/lib/frotaSituacao';
 
 export interface ItemFrota {
   id: string;
@@ -51,12 +52,16 @@ interface Props {
   pendencias: number;
   operadores?: string[];
   litros?: number;
+  /** Situação automática (etapa 2). Sem ela, mostra Ativo/Inativo. */
+  situacao?: Situacao;
+  leitura?: LeituraAtual | null;
   transitionName?: string;
   onOpen: () => void;
 }
 
-export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros = 0, transitionName, onOpen }: Props) {
+export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros = 0, situacao, leitura, transitionName, onOpen }: Props) {
   const sub = subtituloItem(m);
+  const sit = situacao ? situacaoInfo(situacao) : null;
   return (
     <button
       type="button"
@@ -70,9 +75,13 @@ export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros
       <div className="relative">
         <FotoItem m={m} foto={foto} className="h-36 w-full" transitionName={transitionName} />
         <div className="absolute top-2 left-2 flex gap-1">
-          <Badge variant="outline" className={cn('bg-background/90 text-[11px]', m.is_active ? 'text-emerald-700 border-emerald-500/40' : 'text-muted-foreground')}>
-            {m.is_active ? 'Ativo' : 'Inativo'}
-          </Badge>
+          {sit ? (
+            <Badge variant="outline" className={cn('bg-background/90 text-[11px]', sit.classe)}>{sit.label}</Badge>
+          ) : (
+            <Badge variant="outline" className={cn('bg-background/90 text-[11px]', m.is_active ? 'text-emerald-700 border-emerald-500/40' : 'text-muted-foreground')}>
+              {m.is_active ? 'Ativo' : 'Inativo'}
+            </Badge>
+          )}
           {m.vinculo && m.vinculo !== 'proprio' && (
             <Badge variant="outline" className={cn('bg-background/90 text-[11px]', vinculoBadgeClass(m.vinculo))}>{vinculoLabel(m.vinculo)}</Badge>
           )}
@@ -113,6 +122,11 @@ export function VeiculoCard({ m, foto, docs, pendencias, operadores = [], litros
           </span>
           <span className="inline-flex items-center gap-2 shrink-0">
             {m.patrimony_id && <Link2 className="h-3 w-3 text-primary" aria-label="Ligado ao Patrimônio" />}
+            {leitura && (
+              <span className="inline-flex items-center gap-0.5 text-foreground/80" title={m.kind === 'veiculo' ? 'Hodômetro' : 'Horímetro'}>
+                <Gauge className="h-3 w-3" />{formatarLeitura(leitura)}
+              </span>
+            )}
             {litros > 0 && (
               <span className="inline-flex items-center gap-0.5 text-blue-600">
                 <Droplet className="h-3 w-3" />{litros.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} L

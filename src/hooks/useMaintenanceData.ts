@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyDbError } from '@/lib/dbErrors';
+import { fetchAllRows } from '@/lib/fetchAll';
 
 export interface MaintenanceRow {
   id: string;
@@ -11,9 +12,11 @@ export interface MaintenanceRow {
   started_at: string;
   ended_at: string | null;
   cost: number | null;
+  /** Leitura do painel na entrada: km (veículo) ou horas (maquinário). */
+  hour_meter?: number | null;
   created_by: string | null;
   created_at: string;
-  machinery?: { name: string; patrimony_number: string } | null;
+  machinery?: { name: string; patrimony_number: string; kind?: string | null } | null;
 }
 
 /** Lista de manutenções/reparos com o maquinário embutido. */
@@ -21,12 +24,13 @@ export function useMaintenances() {
   return useQuery({
     queryKey: ['maintenances'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Em lotes: o Supabase devolve no máximo 1000 linhas por consulta.
+      const data = await fetchAllRows<MaintenanceRow>(() => supabase
         .from('machinery_maintenance')
-        .select('*, machinery:machinery_id(name, patrimony_number)')
-        .order('started_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as MaintenanceRow[];
+        .select('*, machinery:machinery_id(name, patrimony_number, kind)')
+        .order('started_at', { ascending: false })
+        .order('id', { ascending: true }));
+      return data;
     },
   });
 }
@@ -38,6 +42,7 @@ export interface MaintenanceInput {
   started_at: string;
   ended_at?: string | null;
   cost?: number | null;
+  hour_meter?: number | null;
 }
 
 export function useCreateMaintenance() {

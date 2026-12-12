@@ -16,6 +16,7 @@ import { statusVencimento, vencClasses, vencLabel, fleetDocLabel } from '@/lib/v
 import { vinculoBadgeClass, vinculoLabel } from '@/lib/vinculo';
 import { docsPorItem, resumoCustos, montarLinhaDoTempo, type Evento } from '@/lib/frotaFicha';
 import { FotoItem, subtituloItem, type ItemFrota } from './VeiculoCard';
+import { formatarLeitura, situacaoInfo, ORIGEM_LABEL, type LeituraAtual, type Situacao } from '@/lib/frotaSituacao';
 
 export interface ItemFicha extends ItemFrota {
   chassis?: string | null;
@@ -34,6 +35,9 @@ interface Props {
   item: ItemFicha | null;
   foto?: string | null;
   operadores?: string[];
+  /** Etapa 2: situação automática e leitura atual (maior entre cadastro e lançamentos). */
+  situacao?: Situacao;
+  leitura?: LeituraAtual | null;
   /** Admin: vê custos, manutenções, viagens e multas e pode editar. Assistente: só combustível e documentos. */
   completo: boolean;
   transitionName?: string;
@@ -85,13 +89,20 @@ function FichaCompleta(props: Props & { item: ItemFicha }) {
 }
 
 function FichaCorpo({
-  item, foto, operadores = [], completo, transitionName, onEditar, onDocumentos, onAbastecer,
+  item, foto, operadores = [], situacao, leitura, completo, transitionName, onEditar, onDocumentos, onAbastecer,
   manutencoes = [], viagens = [], multas = [],
 }: Props & { item: ItemFicha; manutencoes?: any[]; viagens?: any[]; multas?: any[] }) {
   const { data: abast = [] } = useMachineryRefuels(item.id);
   const { data: docs = [] } = useFleetDocuments(item.id);
   const [verTudo, setVerTudo] = useState(false);
   const veiculo = item.kind === 'veiculo';
+  const un = veiculo ? 'km' : 'h';
+  const painel = veiculo ? 'hodômetro' : 'horímetro';
+  const sit = situacao ? situacaoInfo(situacao) : null;
+  const textoLeitura = leitura ? formatarLeitura(leitura) : '—';
+  const origemLeitura = leitura
+    ? (leitura.origem === 'cadastro' ? 'informado no cadastro' : `${ORIGEM_LABEL[leitura.origem]} de ${dia(leitura.data)}`)
+    : 'sem leitura registrada';
 
   const docsAtuais = useMemo(() => docsPorItem(docs as any[])[item.id] || {}, [docs, item.id]);
   const custos = useMemo(
@@ -104,7 +115,7 @@ function FichaCorpo({
       const preco = Number(a.price_per_liter) || 0;
       const partes = [
         preco > 0 ? `${brl(preco)}/L · ${brl(preco * Number(a.liters || 0))}` : null,
-        a.hour_meter != null ? `horímetro ${nf(a.hour_meter, 1)} h` : null,
+        a.hour_meter != null ? `${painel} ${nf(a.hour_meter, 1)} ${un}` : null,
         a.note || null,
       ].filter(Boolean);
       return { id: `a-${a.id}`, tipo: 'abastecimento' as const, data: a.refueled_at, titulo: `Abastecimento · ${nf(a.liters, 2)} L`, detalhe: partes.join(' · ') || null };
@@ -112,7 +123,7 @@ function FichaCorpo({
     manutencoes.map((m) => ({
       id: `m-${m.id}`, tipo: 'manutencao' as const, data: m.started_at,
       titulo: `Manutenção${m.ended_at ? '' : ' (em aberto)'}`,
-      detalhe: [m.description, m.cost ? brl(Number(m.cost)) : null].filter(Boolean).join(' · '),
+      detalhe: [m.description, m.hour_meter != null ? `${painel} ${nf(m.hour_meter, 1)} ${un}` : null, m.cost ? brl(Number(m.cost)) : null].filter(Boolean).join(' · '),
     })),
     viagens.map((v) => ({
       id: `v-${v.id}`, tipo: 'viagem' as const, data: v.data_saida,
@@ -129,7 +140,7 @@ function FichaCorpo({
       titulo: `Documento · ${fleetDocLabel(d.doc_type)}`,
       detalhe: d.validade ? `validade ${dia(d.validade)}` : d.description,
     })),
-  ]), [abast, manutencoes, viagens, multas, docs]);
+  ]), [abast, manutencoes, viagens, multas, docs, painel, un]);
 
   // Alertas automáticos: só leitura do que já está cadastrado.
   const alertas: { texto: string; nivel: 'vencido' | 'proximo' }[] = [];
@@ -161,9 +172,7 @@ function FichaCorpo({
     ...(!veiculo ? [['Nº de série', item.numero_serie || '—']] as [string, string][] : []),
     ['Combustível', item.fuel_type || '—'],
     ['Tanque', item.capacidade_tanque ? `${nf(item.capacidade_tanque)} L` : '—'],
-    veiculo
-      ? ['Hodômetro', item.hodometro_atual != null ? `${nf(item.hodometro_atual)} km` : '—']
-      : ['Horímetro', item.horimetro_atual != null ? `${nf(item.horimetro_atual, 1)} h` : '—'],
+    [veiculo ? 'Hodômetro' : 'Horímetro', leitura ? `${textoLeitura} (${origemLeitura})` : '—'],
     ['Vínculo', item.vinculo && item.vinculo !== 'proprio'
       ? `${vinculoLabel(item.vinculo)}${item.vinculo_origem ? ` · ${item.vinculo_origem}` : ''}${item.vinculo_inicio ? ` · desde ${dia(item.vinculo_inicio)}` : ''}${item.vinculo_fim ? ` até ${dia(item.vinculo_fim)}` : ''}`
       : 'Próprio'],
@@ -179,7 +188,11 @@ function FichaCorpo({
           <DialogTitle className="text-xl sm:text-2xl font-bold leading-tight">{item.name}</DialogTitle>
           <DialogDescription className="text-white/85 text-sm">{sub || (veiculo ? 'Veículo' : 'Maquinário')}</DialogDescription>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge className={cn('border-0', item.is_active ? 'bg-emerald-600' : 'bg-zinc-600')}>{item.is_active ? 'Ativo' : 'Inativo'}</Badge>
+            {sit ? (
+              <Badge variant="outline" className={cn('bg-white/90', sit.classe)}>{sit.label}</Badge>
+            ) : (
+              <Badge className={cn('border-0', item.is_active ? 'bg-emerald-600' : 'bg-zinc-600')}>{item.is_active ? 'Ativo' : 'Inativo'}</Badge>
+            )}
             <Badge variant="outline" className={cn('bg-white/90', vinculoBadgeClass(item.vinculo))}>{vinculoLabel(item.vinculo)}</Badge>
             {item.patrimony_number && <Badge variant="outline" className="bg-white/90 text-foreground">Pat. {item.patrimony_number}</Badge>}
           </div>
@@ -188,16 +201,15 @@ function FichaCorpo({
 
       <div className="p-4 sm:p-5 space-y-5 ficha-corpo">
         {/* Números principais */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className={cn('grid grid-cols-2 gap-2', completo ? 'sm:grid-cols-5' : 'sm:grid-cols-2')}>
+          <Kpi icon={Gauge} rotulo={veiculo ? 'Hodômetro' : 'Horímetro'} valor={textoLeitura} extra={origemLeitura} />
           <Kpi icon={Droplet} rotulo="Combustível" valor={`${nf(custos.litros)} L`} extra={completo && custos.combustivel > 0 ? brl(custos.combustivel) : `${(abast as any[]).length} abastecimento(s)`} />
-          {completo ? (
+          {completo && (
             <>
               <Kpi icon={Wrench} rotulo="Manutenções" valor={brl(custos.manutencao)} extra={`${manutencoes.length} registro(s)`} />
               <Kpi icon={Route} rotulo="Viagens" valor={String(viagens.length)} extra={`${multas.length} multa(s)`} />
-              <Kpi icon={Receipt} rotulo="Custo total" valor={brl(custos.total)} extra="combustível + manutenção + multas" destaque />
+              <Kpi icon={Receipt} rotulo="Custo total" valor={brl(custos.total)} extra="combustível + manutenção + multas" destaque className="col-span-2 sm:col-span-1" />
             </>
-          ) : (
-            <Kpi icon={Gauge} rotulo={veiculo ? 'Hodômetro' : 'Horímetro'} valor={veiculo ? (item.hodometro_atual != null ? `${nf(item.hodometro_atual)} km` : '—') : (item.horimetro_atual != null ? `${nf(item.horimetro_atual, 1)} h` : '—')} />
           )}
         </div>
         {completo && custos.abastecimentosSemPreco > 0 && (
@@ -293,11 +305,11 @@ function FichaCorpo({
   );
 }
 
-function Kpi({ icon: Icon, rotulo, valor, extra, destaque }: {
-  icon: React.ElementType; rotulo: string; valor: string; extra?: string; destaque?: boolean;
+function Kpi({ icon: Icon, rotulo, valor, extra, destaque, className }: {
+  icon: React.ElementType; rotulo: string; valor: string; extra?: string; destaque?: boolean; className?: string;
 }) {
   return (
-    <div className={cn('rounded-lg border p-2.5', destaque && 'bg-primary/5 border-primary/30')}>
+    <div className={cn('rounded-lg border p-2.5 min-w-0', destaque && 'bg-primary/5 border-primary/30', className)}>
       <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Icon className="h-3.5 w-3.5" /> {rotulo}</p>
       <p className="text-base sm:text-lg font-bold leading-tight mt-0.5">{valor}</p>
       {extra && <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{extra}</p>}

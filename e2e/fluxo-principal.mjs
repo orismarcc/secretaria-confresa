@@ -133,6 +133,42 @@ try {
   await pa.getByText(/E2E1A23/).first().waitFor({ timeout: 15000 }).catch(() => {});
   ok(await pa.getByText(/E2E1A23 · Marca E2E Modelo E2E · 2021/).first().isVisible().catch(() => false),
     'Frotas: veículo cadastrado com placa, marca, modelo e ano');
+
+  // ─── Frota etapa 2: situação automática + leitura atual + Manutenções ────
+  const cardCam = () => pa.getByRole('button', { name: /Abrir ficha de Caminhonete E2E/ });
+  ok(/Disponível/.test(await cardCam().innerText().catch(() => '')) && /15\.000 km/.test(await cardCam().innerText().catch(() => '')),
+    'Frota: cartão mostra "Disponível" e o hodômetro do cadastro (15.000 km)');
+  await pa.goto(`${BASE}/frota?aba=manutencoes`);
+  await pa.getByRole('tab', { name: /Em aberto/ }).waitFor({ timeout: 15000 });
+  ok(await pa.getByText(/Nenhuma manutenção/).first().isVisible().catch(() => false), 'Manutenções: aba "Em aberto" vazia no início');
+  await pa.getByRole('button', { name: /Nova manutenção/ }).click();
+  const dlgM = pa.getByRole('dialog').filter({ hasText: 'Nova manutenção' });
+  await dlgM.waitFor({ timeout: 15000 });
+  await dlgM.getByRole('combobox').first().click();
+  await pa.getByRole('option', { name: /Caminhonete E2E/ }).click();
+  await dlgM.getByPlaceholder(/troca de correia/).fill('Troca de pneu E2E');
+  await dlgM.getByPlaceholder('Opcional').fill('14.000');
+  ok(await dlgM.getByText(/Menor que a última leitura/).isVisible().catch(() => false), 'Manutenções: avisa leitura menor que a última');
+  await dlgM.getByPlaceholder('Opcional').fill('15.200');
+  await dlgM.getByRole('button', { name: 'Registrar' }).click();
+  await pa.getByText('Entrou com 15.200 km').first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.getByText('Entrou com 15.200 km').first().isVisible().catch(() => false), 'Manutenções: registrada e listada em aberto com o hodômetro');
+  await pa.goto(`${BASE}/frota`);
+  await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
+  await cardCam().waitFor({ timeout: 15000 }).catch(() => {});
+  await pa.waitForTimeout(1500);
+  const txtCam = await cardCam().innerText().catch(() => '');
+  ok(/Em manutenção/.test(txtCam) && /15\.200 km/.test(txtCam), 'Frota: cartão passa a "Em manutenção" com a leitura nova (15.200 km)');
+  await pa.goto(`${BASE}/frota?aba=manutencoes`);
+  await pa.getByRole('button', { name: /^Finalizar$/ }).first().click();
+  const dlgF = pa.getByRole('dialog').filter({ hasText: 'Finalizar manutenção' });
+  await dlgF.waitFor({ timeout: 15000 });
+  await dlgF.getByPlaceholder(/1\.250,00/).fill('350,00');
+  await dlgF.getByRole('button', { name: 'Finalizar' }).click();
+  await pa.getByText(/Nenhuma manutenção em aberto/).first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.getByText(/Nenhuma manutenção em aberto/).first().isVisible().catch(() => false), 'Manutenções: finalizada sai de "Em aberto"');
+  await pa.getByRole('tab', { name: /Histórico/ }).click();
+  ok(await pa.getByText('Troca de pneu E2E').first().isVisible().catch(() => false), 'Manutenções: aparece no Histórico');
   await adm.close();
 
   // ─── Visitante sem login: painel público de transparência ────────────────

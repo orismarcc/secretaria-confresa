@@ -233,6 +233,9 @@ jobs:
           # Frotas: veículo cadastrado pela tela com dados técnicos (placa normalizada, hodômetro 15.000 = 15000)
           vh=$(psql "$LOCAL_DB" -Atc "select placa || ' ' || hodometro_atual::float || ' ' || ano_modelo from public.machinery where name = 'Caminhonete E2E'")
           echo "veículo cadastrado: $vh"; test "$vh" = "E2E1A23 15000 2021"
+          # Frota etapa 2: manutenção com hodômetro (15.200 = 15200), finalizada e com valor
+          mt=$(psql "$LOCAL_DB" -Atc "select mm.hour_meter::float || ' ' || (mm.ended_at is not null) || ' ' || mm.cost::float from public.machinery_maintenance mm join public.machinery m on m.id = mm.machinery_id where m.name = 'Caminhonete E2E'")
+          echo "manutenção da caminhonete: $mt"; test "$mt" = "15200 true 350"
 
       - name: Desligar
         if: always()

@@ -48,6 +48,8 @@ import { format } from 'date-fns';
 import { VeiculoCard } from '@/components/frota/VeiculoCard';
 import { FichaVeiculo } from '@/components/frota/FichaVeiculo';
 import { docsPorItem, contarPendencias } from '@/lib/frotaFicha';
+import { leituraAtual, situacaoDo, SITUACOES, type Situacao } from '@/lib/frotaSituacao';
+import { useFrotaSituacao } from '@/hooks/useFrotaSituacao';
 
 interface MachineryItem {
   id: string;
@@ -106,6 +108,10 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
   const { data: refuelTotals = {} } = useMachineryRefuelTotals();
   const { data: docsValidade = [] } = useFleetDocumentsWithValidade();
   const docsMap = useMemo(() => docsPorItem(docsValidade as any[]), [docsValidade]);
+  // Etapa 2: leitura atual (hodômetro/horímetro) e situação automática.
+  const { leituras, ocupacoes } = useFrotaSituacao();
+  const leituraDe = (m: MachineryItem) => leituraAtual(m, leituras[m.id]);
+  const situacaoDe = (m: MachineryItem) => situacaoDo(m, ocupacoes);
   // Foto do cartão: primeira foto do bem ligado no Patrimônio.
   const fotoPorPatrimonio = useMemo(() => {
     const map: Record<string, string> = {};
@@ -137,6 +143,7 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
   const [visao, setVisaoState] = useState<Visao>(lerVisao);
   const setVisao = (v: Visao) => { setVisaoState(v); try { localStorage.setItem(VISAO_KEY, v); } catch { /* sem armazenamento */ } };
   const [soPendencias, setSoPendencias] = useState(false);
+  const [filtroSituacao, setFiltroSituacao] = useState<Situacao | 'todas'>('todas');
   const [fichaId, setFichaId] = useState<string | null>(null);
   const [cartaoAnimado, setCartaoAnimado] = useState<string | null>(null);
 
@@ -163,8 +170,10 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
   const pendenciasDe = (m: MachineryItem) => contarPendencias(m, docsMap[m.id]);
   const daAba = isVeiculoTab ? veiculos : maquinarios;
   const comPendencia = daAba.filter((m: MachineryItem) => pendenciasDe(m) > 0).length;
+  const contaSituacao = (s: Situacao) => daAba.filter((m: MachineryItem) => situacaoDe(m) === s).length;
   const filtered = daAba.filter((m: MachineryItem) =>
-    (!soPendencias || pendenciasDe(m) > 0) && (
+    (!soPendencias || pendenciasDe(m) > 0) &&
+    (filtroSituacao === 'todas' || situacaoDe(m) === filtroSituacao) && (
     textIncludes(m.name, search) ||
     textIncludes(m.patrimony_number, search) ||
     textIncludes(m.placa, search) ||
@@ -483,6 +492,15 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
         >
           <AlertTriangle className="h-4 w-4 mr-1.5" /> Com pendências ({comPendencia})
         </Button>
+        <Select value={filtroSituacao} onValueChange={(v) => setFiltroSituacao(v as Situacao | 'todas')}>
+          <SelectTrigger className="h-9 w-[190px]" aria-label="Filtrar por situação"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todas">Todas as situações</SelectItem>
+            {SITUACOES.map((s) => (
+              <SelectItem key={s.value} value={s.value}>{s.label} ({contaSituacao(s.value)})</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Forma de exibição">
           <Button variant={visao === 'cartoes' ? 'secondary' : 'ghost'} size="sm" className="h-8 px-2.5" onClick={() => setVisao('cartoes')} aria-pressed={visao === 'cartoes'} title="Cartões">
             <LayoutGrid className="h-4 w-4" />
@@ -502,7 +520,7 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
         />
       ) : filtered.length === 0 ? (
         <p className="text-center text-muted-foreground py-12 border rounded-xl">
-          {soPendencias ? 'Nenhum item com pendência.' : `Nenhum ${singular.toLowerCase()} cadastrado`}
+          {soPendencias || filtroSituacao !== 'todas' ? 'Nenhum item com esse filtro.' : `Nenhum ${singular.toLowerCase()} cadastrado`}
         </p>
       ) : (
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -515,6 +533,8 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
               pendencias={pendenciasDe(m)}
               operadores={machineryOperators[m.id]}
               litros={Number((refuelTotals as Record<string, number>)[m.id] || 0)}
+              situacao={situacaoDe(m)}
+              leitura={leituraDe(m)}
               transitionName={cartaoAnimado === m.id ? 'ficha-foto' : undefined}
               onOpen={() => abrirFicha(m)}
             />
@@ -526,6 +546,8 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
         item={fichaItem}
         foto={fichaItem ? fotoDe(fichaItem) : null}
         operadores={fichaItem ? machineryOperators[fichaItem.id] : []}
+        situacao={fichaItem ? situacaoDe(fichaItem) : undefined}
+        leitura={fichaItem ? leituraDe(fichaItem) : null}
         completo={canManage}
         transitionName="ficha-foto"
         onOpenChange={(o) => { if (!o) setFichaId(null); }}
@@ -731,6 +753,8 @@ export default function MachineryPage({ embedded = false }: { embedded?: boolean
         machineryId={refuelMachine?.id ?? null}
         machineryName={refuelMachine?.name}
         defaultFuelType={refuelMachine?.fuel_type}
+        kind={refuelMachine?.kind}
+        leituraAtual={refuelMachine ? leituraDe(refuelMachine) : null}
       />
 
       <FleetDocsDialog
