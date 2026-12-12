@@ -54,11 +54,29 @@ $$;
 revoke execute on function public.sou_condutor_da_viagem(text) from public, anon;
 grant execute on function public.sou_condutor_da_viagem(text) to authenticated;
 
+-- Envio de foto pelo condutor: só em viagem aprovada, em andamento ou
+-- concluída há pouco (a foto do retorno pode chegar depois, sem sinal).
+create or replace function public.pode_enviar_foto_viagem(_viagem text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  -- CASE garante a ordem: só converte o texto em id depois de conferido.
+  select case when not public.sou_condutor_da_viagem(_viagem) then false
+    else exists (select 1 from public.viagens v
+                  where v.id = _viagem::uuid
+                    and (v.status in ('programada', 'em_andamento')
+                         or (v.status = 'concluida' and v.chegada_em > now() - interval '3 days')))
+  end
+$$;
+revoke execute on function public.pode_enviar_foto_viagem(text) from public, anon;
+grant execute on function public.pode_enviar_foto_viagem(text) to authenticated;
+
 -- Fotos: o condutor envia/vê só as da própria viagem; o escritório vê todas.
 create policy viagem_fotos_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'viagem-fotos'
     and (public.has_role(auth.uid(), 'admin'::app_role)
-         or public.sou_condutor_da_viagem((storage.foldername(name))[1])));
+         or public.pode_enviar_foto_viagem((storage.foldername(name))[1])));
 create policy viagem_fotos_select on storage.objects for select to authenticated
   using (bucket_id = 'viagem-fotos'
     and (public.has_role(auth.uid(), 'admin'::app_role)

@@ -72,6 +72,7 @@ select is((select km_saida from public.viagens where id = '28000000-0000-0000-00
   'km fica para o escritório digitar depois de ver a foto');
 
 -- ── Outro motorista ──
+select set_config('request.jwt.claims', '', true);
 insert into public.viagens (id, machinery_id, condutor_id, status, finalidade, saida_prevista, retorno_previsto) values
   ('28000000-0000-0000-0000-0000000000f3', '28000000-0000-0000-0000-000000000001', '28000000-0000-0000-0000-0000000000c1',
    'programada', 'Viagem 28b', '2026-04-01 08:00-04', '2026-04-01 20:00-04');
