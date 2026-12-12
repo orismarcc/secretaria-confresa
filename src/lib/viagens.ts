@@ -81,3 +81,25 @@ export function kmPercorridos(v: { km_saida?: number | null; km_chegada?: number
   const d = Number(v.km_chegada) - Number(v.km_saida);
   return d >= 0 ? d : null;
 }
+
+// ── Trajeto ──
+export type TipoPontoViagem = 'saida' | 'parada' | 'destino' | 'retorno';
+export const ROTULO_PONTO: Record<TipoPontoViagem, string> = {
+  saida: 'Saída', parada: 'Parada', destino: 'Chegada ao destino', retorno: 'Retorno',
+};
+export const COR_PONTO: Record<TipoPontoViagem, string> = {
+  saida: '#2563eb', parada: '#64748b', destino: '#16a34a', retorno: '#9333ea',
+};
+
+/** Ponto válido para o mapa (não vazio, não 0,0, dentro dos limites). */
+export function pontoValido(p?: { lat: number; lng: number } | null): boolean {
+  return !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !(p.lat === 0 && p.lng === 0)
+    && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+}
+
+/** Maior km já registrado no trajeto antes de um horário (para avisar km menor). */
+export function kmAnterior(pontos: { km: number | null; registrado_em: string }[], quando: string): number | null {
+  const t = new Date(quando).getTime();
+  const kms = pontos.filter((p) => p.km != null && new Date(p.registrado_em).getTime() <= t).map((p) => Number(p.km));
+  return kms.length ? Math.max(...kms) : null;
+}

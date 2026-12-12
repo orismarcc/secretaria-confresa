@@ -3369,6 +3369,68 @@ export type Database = {
           },
         ]
       }
+      viagem_pontos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          fonte: string
+          id: string
+          km: number | null
+          latitude: number
+          local: string | null
+          longitude: number
+          observacao: string | null
+          precisao_m: number | null
+          registrado_em: string
+          secretaria_id: string
+          tipo: string
+          updated_at: string
+          viagem_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          fonte?: string
+          id?: string
+          km?: number | null
+          latitude: number
+          local?: string | null
+          longitude: number
+          observacao?: string | null
+          precisao_m?: number | null
+          registrado_em?: string
+          secretaria_id?: string
+          tipo: string
+          updated_at?: string
+          viagem_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          fonte?: string
+          id?: string
+          km?: number | null
+          latitude?: number
+          local?: string | null
+          longitude?: number
+          observacao?: string | null
+          precisao_m?: number | null
+          registrado_em?: string
+          secretaria_id?: string
+          tipo?: string
+          updated_at?: string
+          viagem_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "viagem_pontos_viagem_id_fkey"
+            columns: ["viagem_id"]
+            isOneToOne: false
+            referencedRelation: "viagens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       viagens: {
         Row: {
           condutor_id: string | null
@@ -4034,6 +4096,21 @@ export type Database = {
       }
     }
     Functions: {
+      registrar_ponto_viagem: {
+        Args: {
+          _viagem_id: string
+          _tipo: string
+          _quando: string
+          _latitude: number
+          _longitude: number
+          _fonte?: string
+          _precisao_m?: number | null
+          _local?: string | null
+          _km?: number | null
+          _observacao?: string | null
+        }
+        Returns: string
+      }
       admin_producer_cpfs: {
         Args: Record<PropertyKey, never>
         Returns: {

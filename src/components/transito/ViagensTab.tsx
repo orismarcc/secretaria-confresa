@@ -1,5 +1,6 @@
 // Viagens da Frota (etapa 3a): Pedidos · Agenda · Histórico.
-// Fluxo: pedido → aprovação (escritório) → saída (hora + km) → chegada (hora + km).
+// Fluxo: pedido → aprovação (escritório) → saída → paradas → destino → retorno;
+// cada ponto do trajeto com localização (GPS ou marcada no mapa), hora e km.
 // O banco garante as regras (sem conflito de agenda, veículo em manutenção não
 // sai, finalidade obrigatória, km final ≥ inicial); a tela avisa antes.
 import { useMemo, useState } from 'react';
@@ -17,7 +18,7 @@ import { SearchInput } from '@/components/SearchInput';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Plus, Pencil, Trash2, ArrowRight, FileSignature, Link2, Check, X, LogOut, LogIn, Inbox, CalendarDays, History,
-  User, Clock, Gauge, Ban, AlertTriangle,
+  User, Clock, Gauge, Ban, AlertTriangle, MapPin, Flag, Route, Crosshair,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -25,16 +26,21 @@ import { cn } from '@/lib/utils';
 import { textIncludes } from '@/lib/text';
 import { numeroOuNulo } from '@/lib/frotaTecnico';
 import {
-  agruparPorDia, conflitosDe, juntarDataHora, kmPercorridos, separarDataHora, statusViagemInfo,
+  agruparPorDia, conflitosDe, juntarDataHora, kmAnterior, kmPercorridos, separarDataHora, statusViagemInfo,
+  COR_PONTO, ROTULO_PONTO, type TipoPontoViagem,
 } from '@/lib/viagens';
 import { avisoLeitura, leituraAtual } from '@/lib/frotaSituacao';
 import { useFrotaSituacao } from '@/hooks/useFrotaSituacao';
 import {
   useViagens, useSaveViagem, useDeleteViagem, useAcaoViagem, useCondutores, useTermos, termoLabel, type Viagem,
+  useViagemPontos, useRegistrarPonto, useApagarPonto, type ViagemPonto,
 } from '@/hooks/useTransito';
 import { useMachinery } from '@/hooks/useSupabaseData';
 import { useMaintenances } from '@/hooks/useMaintenanceData';
 import { CidadeUfInput, normalizeCidadeUf } from '@/components/transito/CidadeUfInput';
+import { EscolherNoMapaDialog, type PontoMapa } from '@/components/mapa/EscolherNoMapaDialog';
+import { TrajetoMapa } from '@/components/transito/TrajetoMapa';
+import { useGeolocation } from '@/hooks/useGeolocation';
 
 const NONE = '__none__';
 const ORIGEM_PADRAO = 'Confresa/MT';
@@ -62,6 +68,9 @@ export function ViagensTab() {
   const save = useSaveViagem();
   const del = useDeleteViagem();
   const acao = useAcaoViagem();
+  const { data: pontos = [] } = useViagemPontos();
+  const registrarPonto = useRegistrarPonto();
+  const apagarPonto = useApagarPonto();
 
   const [params, setParams] = useSearchParams();
   const pedidos = useMemo(() => viagens.filter((v) => v.status === 'solicitada'), [viagens]);
@@ -139,46 +148,80 @@ export function ViagensTab() {
   const [motivo, setMotivo] = useState('');
   const [cancelar, setCancelar] = useState<Viagem | null>(null);
   const [excluir, setExcluir] = useState<Viagem | null>(null);
-  const [registro, setRegistro] = useState<{ v: Viagem; tipo: 'saida' | 'chegada' | 'km' } | null>(null);
+  type TipoRegistro = TipoPontoViagem | 'km';
+  const [registro, setRegistro] = useState<{ v: Viagem; tipo: TipoRegistro } | null>(null);
   const [regData, setRegData] = useState('');
   const [regHora, setRegHora] = useState('');
   const [regKm, setRegKm] = useState('');
   const [regKm2, setRegKm2] = useState('');
+  const [regPonto, setRegPonto] = useState<PontoMapa | null>(null);
+  const [regFonte, setRegFonte] = useState<'gps' | 'mapa'>('mapa');
+  const [regLocal, setRegLocal] = useState('');
+  const [mapaAberto, setMapaAberto] = useState(false);
+  const [verTrajeto, setVerTrajeto] = useState<Viagem | null>(null);
+  const { getCurrentPosition, isLoading: gpsLoading } = useGeolocation();
 
-  const abrirRegistro = (v: Viagem, tipo: 'saida' | 'chegada' | 'km') => {
+  const pontosPorViagem = useMemo(() => {
+    const m = new Map<string, ViagemPonto[]>();
+    pontos.forEach((p) => { if (!m.has(p.viagem_id)) m.set(p.viagem_id, []); m.get(p.viagem_id)!.push(p); });
+    return m;
+  }, [pontos]);
+  const pontosDe = (id: string) => pontosPorViagem.get(id) || [];
+  const ultimoPonto = (id: string): PontoMapa | null => {
+    const l = pontosDe(id);
+    return l.length ? { lat: l[l.length - 1].latitude, lng: l[l.length - 1].longitude } : null;
+  };
+
+  const abrirRegistro = (v: Viagem, tipo: TipoRegistro) => {
     const agora = separarDataHora(new Date().toISOString());
     setRegistro({ v, tipo });
     setRegData(agora.data); setRegHora(agora.hora);
-    setRegKm(tipo === 'chegada' ? (v.km_chegada != null ? String(v.km_chegada) : '') : (v.km_saida != null ? String(v.km_saida) : ''));
+    setRegKm(tipo === 'km' ? (v.km_saida != null ? String(v.km_saida) : '') : '');
     setRegKm2(v.km_chegada != null ? String(v.km_chegada) : '');
+    setRegPonto(null); setRegFonte('mapa');
+    setRegLocal(tipo === 'destino' ? (v.destino || '') : tipo === 'saida' ? (v.origem || '') : tipo === 'retorno' ? (v.origem || '') : '');
+  };
+
+  const usarGps = async () => {
+    try {
+      const { latitude, longitude } = await getCurrentPosition();
+      setRegPonto({ lat: Number(latitude.toFixed(6)), lng: Number(longitude.toFixed(6)) }); setRegFonte('gps');
+    } catch { /* o aviso já aparece pelo próprio GPS; dá para marcar no mapa */ }
   };
 
   const leituraDoVeiculo = (id: string) => {
     const m = veiculoPorId.get(id);
     return m ? leituraAtual(m, (leituras[id] || []).filter((l) => !(l.origem === 'viagem' && registro && l.ref === registro.v.id))) : null;
   };
-  const regKmInvalido = (regKm.trim() !== '' && numeroOuNulo(regKm) == null) || (regKm2.trim() !== '' && numeroOuNulo(regKm2) == null);
-  const kmSaidaRef = registro?.tipo === 'chegada' ? registro.v.km_saida : registro?.tipo === 'km' ? numeroOuNulo(regKm) : null;
-  const kmChegadaDigitado = registro?.tipo === 'chegada' ? numeroOuNulo(regKm) : registro?.tipo === 'km' ? numeroOuNulo(regKm2) : null;
-  const regKmMenor = kmSaidaRef != null && kmChegadaDigitado != null && kmChegadaDigitado < Number(kmSaidaRef);
-  const avisoSaida = registro && registro.tipo !== 'chegada' ? avisoLeitura(regKm, leituraDoVeiculo(registro.v.machinery_id)) : null;
   const regHoraIso = juntarDataHora(regData, regHora);
-  const regHoraAntes = registro?.tipo === 'chegada' && registro.v.saida_em && regHoraIso && new Date(regHoraIso) < new Date(registro.v.saida_em);
+  const regKmInvalido = (regKm.trim() !== '' && numeroOuNulo(regKm) == null) || (regKm2.trim() !== '' && numeroOuNulo(regKm2) == null);
+  const kmRef = registro && registro.tipo !== 'saida' && registro.tipo !== 'km'
+    ? (kmAnterior(pontosDe(registro.v.id), regHoraIso || new Date().toISOString()) ?? (registro.v.km_saida ?? null))
+    : null;
+  const kmDigitado = numeroOuNulo(regKm);
+  const regKmMenor = registro?.tipo === 'km'
+    ? (kmDigitado != null && numeroOuNulo(regKm2) != null && Number(numeroOuNulo(regKm2)) < kmDigitado)
+    : (kmRef != null && kmDigitado != null && kmDigitado < Number(kmRef));
+  const avisoSaida = registro && (registro.tipo === 'saida' || registro.tipo === 'km') ? avisoLeitura(regKm, leituraDoVeiculo(registro.v.machinery_id)) : null;
+  const regHoraAntes = !!registro && registro.tipo !== 'saida' && registro.tipo !== 'km' && !!registro.v.saida_em && !!regHoraIso
+    && new Date(regHoraIso) < new Date(registro.v.saida_em);
   const saidaBloqueada = registro?.tipo === 'saida' && emManutencao.has(registro.v.machinery_id);
 
   const confirmarRegistro = () => {
     if (!registro) return;
     const { v, tipo } = registro;
-    if (tipo === 'saida') {
-      acao.mutate({ id: v.id, patch: { status: 'em_andamento', saida_em: regHoraIso, km_saida: numeroOuNulo(regKm) }, msg: 'Saída registrada' },
-        { onSuccess: () => setRegistro(null) });
-    } else if (tipo === 'chegada') {
-      acao.mutate({ id: v.id, patch: { status: 'concluida', chegada_em: regHoraIso, km_chegada: numeroOuNulo(regKm) }, msg: 'Chegada registrada — viagem concluída' },
-        { onSuccess: () => setRegistro(null) });
-    } else {
+    if (tipo === 'km') {
       acao.mutate({ id: v.id, patch: { km_saida: numeroOuNulo(regKm), km_chegada: numeroOuNulo(regKm2) }, msg: 'Km da viagem atualizado' },
         { onSuccess: () => setRegistro(null) });
+      return;
     }
+    if (!regPonto || !regHoraIso) return;
+    const msg = tipo === 'saida' ? 'Saída registrada' : tipo === 'retorno' ? 'Retorno registrado — viagem concluída'
+      : tipo === 'destino' ? 'Chegada ao destino registrada' : 'Parada registrada';
+    registrarPonto.mutate({
+      viagem_id: v.id, tipo, quando: regHoraIso, latitude: regPonto.lat, longitude: regPonto.lng, fonte: regFonte,
+      local: regLocal.trim() || null, km: kmDigitado, msg,
+    }, { onSuccess: () => setRegistro(null) });
   };
 
   const veiculoNome = (v: Viagem) => v.machinery?.name || veiculoPorId.get(v.machinery_id)?.name || 'Veículo';
@@ -196,6 +239,10 @@ export function ViagensTab() {
       : null;
     const manut = (v.status === 'solicitada' || v.status === 'programada') && emManutencao.has(v.machinery_id);
     const percorrido = kmPercorridos(v);
+    const pts = pontosDe(v.id);
+    const destinoPt = pts.find((p) => p.tipo === 'destino');
+    const temDestino = !!destinoPt;
+    const paradas = pts.filter((p) => p.tipo === 'parada').length;
     return (
       <div className={cn('rounded-xl border bg-card p-4 flex flex-col gap-2 shadow-sm', v.status === 'em_andamento' && 'border-amber-300 bg-amber-50/40 dark:bg-amber-500/5')}>
         <div className="flex items-start justify-between gap-2">
@@ -214,8 +261,12 @@ export function ViagensTab() {
           {(v.saida_em || v.km_saida != null) && (
             <p className="flex items-center gap-1.5"><LogOut className="h-3.5 w-3.5" /> Saiu {v.saida_em ? dataHora(v.saida_em) : ''}{v.km_saida != null ? ` · ${km(v.km_saida)}` : ''}</p>
           )}
+          {destinoPt && (
+            <p className="flex items-center gap-1.5"><Flag className="h-3.5 w-3.5" /> No destino {dataHora(destinoPt.registrado_em)}{destinoPt.local ? ` · ${destinoPt.local}` : ''}</p>
+          )}
+          {paradas > 0 && <p className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {paradas} parada(s)</p>}
           {(v.chegada_em || v.km_chegada != null) && (
-            <p className="flex items-center gap-1.5"><LogIn className="h-3.5 w-3.5" /> Chegou {v.chegada_em ? dataHora(v.chegada_em) : ''}{v.km_chegada != null ? ` · ${km(v.km_chegada)}` : ''}{percorrido != null ? ` · ${km(percorrido)} rodados` : ''}</p>
+            <p className="flex items-center gap-1.5"><LogIn className="h-3.5 w-3.5" /> Retornou {v.chegada_em ? dataHora(v.chegada_em) : ''}{v.km_chegada != null ? ` · ${km(v.km_chegada)}` : ''}{percorrido != null ? ` · ${km(percorrido)} rodados` : ''}</p>
           )}
           {v.nad && <p>NAD {v.nad}</p>}
           {v.termo_id && <p className="inline-flex items-center gap-1"><FileSignature className="h-3 w-3" />sob termo</p>}
@@ -248,7 +299,16 @@ export function ViagensTab() {
             <Button size="sm" className="h-8 gap-1" onClick={() => abrirRegistro(v, 'saida')}><LogOut className="h-3.5 w-3.5" /> Registrar saída</Button>
           )}
           {v.status === 'em_andamento' && (
-            <Button size="sm" className="h-8 gap-1 bg-emerald-600 hover:bg-emerald-700" onClick={() => abrirRegistro(v, 'chegada')}><LogIn className="h-3.5 w-3.5" /> Registrar chegada</Button>
+            <>
+              <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => abrirRegistro(v, 'parada')}><MapPin className="h-3.5 w-3.5" /> Parada</Button>
+              {!temDestino && (
+                <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => abrirRegistro(v, 'destino')}><Flag className="h-3.5 w-3.5" /> Chegou ao destino</Button>
+              )}
+              <Button size="sm" className="h-8 gap-1 bg-emerald-600 hover:bg-emerald-700" onClick={() => abrirRegistro(v, 'retorno')}><LogIn className="h-3.5 w-3.5" /> Registrar retorno</Button>
+            </>
+          )}
+          {pts.length > 0 && (
+            <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => setVerTrajeto(v)}><Route className="h-3.5 w-3.5" /> Trajeto ({pts.length})</Button>
           )}
           {(v.status === 'concluida' || v.status === 'em_andamento') && (
             <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => abrirRegistro(v, 'km')}><Gauge className="h-3.5 w-3.5" /> Km</Button>
@@ -428,35 +488,58 @@ export function ViagensTab() {
         </DialogContent>
       </Dialog>
 
-      {/* Saída / chegada / km */}
-      <Dialog open={!!registro} onOpenChange={(o) => { if (!o) setRegistro(null); }}>
-        <DialogContent className="sm:max-w-sm">
+      {/* Pontos do trajeto (saída / parada / destino / retorno) e ajuste de km */}
+      <Dialog open={!!registro && !mapaAberto} onOpenChange={(o) => { if (!o) setRegistro(null); }}>
+        <DialogContent className="sm:max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{registro?.tipo === 'saida' ? 'Registrar saída' : registro?.tipo === 'chegada' ? 'Registrar chegada' : 'Km da viagem'}</DialogTitle>
+            <DialogTitle>{registro ? (registro.tipo === 'km' ? 'Km da viagem' : `Registrar ${ROTULO_PONTO[registro.tipo].toLowerCase()}`) : ''}</DialogTitle>
             {registro && <DialogDescription>{veiculoNome(registro.v)} · {registro.v.destino || 'sem destino'}</DialogDescription>}
           </DialogHeader>
           {registro && (
             <div className="space-y-3">
               {registro.tipo !== 'km' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5"><Label htmlFor="reg-data">Data</Label><Input id="reg-data" type="date" value={regData} onChange={(e) => setRegData(e.target.value)} /></div>
-                  <div className="space-y-1.5"><Label htmlFor="reg-hora">Hora</Label><Input id="reg-hora" type="time" value={regHora} onChange={(e) => setRegHora(e.target.value)} /></div>
-                </div>
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5"><Label htmlFor="reg-data">Data</Label><Input id="reg-data" type="date" value={regData} onChange={(e) => setRegData(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="reg-hora">Hora</Label><Input id="reg-hora" type="time" value={regHora} onChange={(e) => setRegHora(e.target.value)} /></div>
+                  </div>
+                  <div className="space-y-1.5 rounded-lg border p-3">
+                    <Label>Ponto no mapa *</Label>
+                    {regPonto
+                      ? <p className="text-xs flex items-center gap-1.5" data-testid="ponto-marcado"><MapPin className="h-3.5 w-3.5 text-emerald-600" />
+                          <span className="font-mono">{regPonto.lat.toFixed(5)}, {regPonto.lng.toFixed(5)}</span>
+                          <span className="text-muted-foreground">({regFonte === 'gps' ? 'GPS' : 'marcado no mapa'})</span></p>
+                      : <p className="text-xs text-muted-foreground">Use o GPS deste aparelho (se estiver no local) ou marque no mapa.</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="outline" className="gap-1" disabled={gpsLoading} onClick={usarGps}>
+                        <Crosshair className="h-3.5 w-3.5" /> {gpsLoading ? 'Obtendo...' : 'Usar GPS'}
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => setMapaAberto(true)}>
+                        <MapPin className="h-3.5 w-3.5" /> Marcar no mapa
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-local">Local</Label>
+                    <Input id="reg-local" value={regLocal} onChange={(e) => setRegLocal(e.target.value)}
+                      placeholder={registro.tipo === 'parada' ? 'Ex.: posto de combustível, almoço' : registro.tipo === 'destino' ? 'Ex.: SEAF Cuiabá' : 'Ex.: garagem da secretaria'} />
+                  </div>
+                </>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="reg-km">{registro.tipo === 'chegada' ? 'Km na chegada' : 'Km na saída'}</Label>
+                <Label htmlFor="reg-km">{registro.tipo === 'retorno' ? 'Km no retorno' : registro.tipo === 'km' || registro.tipo === 'saida' ? 'Km na saída' : 'Km no painel'}</Label>
                 <Input id="reg-km" value={regKm} onChange={(e) => setRegKm(e.target.value)} placeholder="Opcional — pode ser lançado depois" inputMode="decimal" />
               </div>
               {registro.tipo === 'km' && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="reg-km2">Km na chegada</Label>
+                  <Label htmlFor="reg-km2">Km no retorno</Label>
                   <Input id="reg-km2" value={regKm2} onChange={(e) => setRegKm2(e.target.value)} placeholder="Opcional" inputMode="decimal" />
                 </div>
               )}
-              {registro.tipo === 'chegada' && registro.v.km_saida != null && <p className="text-xs text-muted-foreground">Saiu com {km(registro.v.km_saida)}.</p>}
+              {registro.tipo !== 'saida' && registro.tipo !== 'km' && kmRef != null && <p className="text-xs text-muted-foreground">Último km registrado: {km(kmRef)}.</p>}
               {regKmInvalido && <p className="text-xs text-destructive">Use só números (ex.: 15.230).</p>}
-              {regKmMenor && <p className="text-xs text-destructive">O km da chegada não pode ser menor que o da saída.</p>}
-              {regHoraAntes && <p className="text-xs text-destructive">A chegada não pode ser antes da saída ({dataHora(registro.v.saida_em)}).</p>}
+              {regKmMenor && <p className="text-xs text-destructive">O km não pode ser menor que o já registrado antes.</p>}
+              {regHoraAntes && <p className="text-xs text-destructive">A hora não pode ser antes da saída ({dataHora(registro.v.saida_em)}).</p>}
               {avisoSaida && <p className="text-xs text-amber-700 dark:text-amber-400">{avisoSaida}</p>}
               {saidaBloqueada && <p className="text-xs text-destructive">Veículo em manutenção. Finalize a manutenção antes de registrar a saída.</p>}
             </div>
@@ -464,10 +547,47 @@ export function ViagensTab() {
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setRegistro(null)}>Cancelar</Button>
             <Button onClick={confirmarRegistro}
-              disabled={acao.isPending || regKmInvalido || regKmMenor || !!regHoraAntes || saidaBloqueada || (registro?.tipo !== 'km' && !regHoraIso)}>
-              {registro?.tipo === 'saida' ? 'Confirmar saída' : registro?.tipo === 'chegada' ? 'Confirmar chegada' : 'Salvar km'}
+              disabled={acao.isPending || registrarPonto.isPending || regKmInvalido || regKmMenor || !!regHoraAntes || saidaBloqueada
+                || (registro?.tipo !== 'km' && (!regHoraIso || !regPonto))}>
+              {registro?.tipo === 'km' ? 'Salvar km' : `Confirmar ${registro ? ROTULO_PONTO[registro.tipo].toLowerCase() : ''}`}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <EscolherNoMapaDialog open={mapaAberto} onOpenChange={setMapaAberto} inicial={regPonto}
+        centroSugerido={registro ? ultimoPonto(registro.v.id) : null}
+        onConfirm={(p) => { setRegPonto(p); setRegFonte('mapa'); }} />
+
+      {/* Trajeto */}
+      <Dialog open={!!verTrajeto} onOpenChange={(o) => { if (!o) setVerTrajeto(null); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Trajeto</DialogTitle>
+            {verTrajeto && <DialogDescription>{veiculoNome(verTrajeto)} · {verTrajeto.origem || '—'} → {verTrajeto.destino || '—'}</DialogDescription>}
+          </DialogHeader>
+          {verTrajeto && (
+            <div className="space-y-3">
+              <TrajetoMapa pontos={pontosDe(verTrajeto.id)} />
+              <ol className="space-y-1.5">
+                {pontosDe(verTrajeto.id).map((p, i) => (
+                  <li key={p.id} className="flex items-start gap-2 text-sm border rounded-lg px-3 py-2">
+                    <span className="shrink-0 mt-0.5 h-5 w-5 rounded-full text-white text-[11px] font-semibold flex items-center justify-center" style={{ background: COR_PONTO[p.tipo] }}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{ROTULO_PONTO[p.tipo]}{p.local ? ` · ${p.local}` : ''}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {dataHora(p.registrado_em)}{p.km != null ? ` · ${km(p.km)}` : ''} · {p.fonte === 'gps' ? 'GPS' : 'marcado no mapa'}
+                        {' · '}<a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.latitude},${p.longitude}`}>abrir no mapa</a>
+                      </p>
+                    </div>
+                    {verTrajeto.status === 'em_andamento' && (p.tipo === 'parada' || p.tipo === 'destino') && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" title="Remover ponto"
+                        onClick={() => apagarPonto.mutate(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

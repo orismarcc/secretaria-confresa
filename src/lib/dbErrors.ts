@@ -54,7 +54,11 @@ export function friendlyDbError(error: unknown): string {
   if (/viagens_km_ok/i.test(msg)) return 'O km da chegada não pode ser menor que o km da saída.';
   if (/viagens_chegada_ok/i.test(msg)) return 'A hora da chegada não pode ser antes da saída.';
   if (/viagens_recusa_com_motivo/i.test(msg)) return 'Informe o motivo da recusa.';
-  if (/Somente o escritório|não pode sair|não pode ser reservado/i.test(msg)) return msg;
+  if (/viagem_pontos_um_por_tipo/i.test(msg)) return 'Esse ponto (saída, destino ou retorno) já foi registrado nesta viagem.';
+  if (/viagem_pontos_sem_zero/i.test(msg)) return 'Marque o ponto no mapa ou use o GPS.';
+  if (/Somente o escritório|não pode sair|não pode ser reservado|Informe o ponto|hora do ponto|trajeto não pode|saída da viagem|A saída só pode|O km \(\d|retorno não pode ser apagado/i.test(msg)) {
+    return msg.replace(/^.*?ERROR:\s*/i, '');
+  }
 
   // Frota/Trânsito: exclusão bloqueada para preservar o histórico
   if (/update or delete on table "machinery" violates foreign key/i.test(msg)) {

@@ -221,3 +221,50 @@ export function useDeleteMulta() {
     onError: (e: Error) => toast({ title: 'Erro ao remover multa', description: friendlyDbError(e), variant: 'destructive' }),
   });
 }
+
+// ── Trajeto da viagem: saída → paradas → destino → retorno (cada um com ponto no mapa) ──
+export type TipoPonto = 'saida' | 'parada' | 'destino' | 'retorno';
+export interface ViagemPonto {
+  id: string; viagem_id: string; tipo: TipoPonto; registrado_em: string;
+  latitude: number; longitude: number; fonte: 'gps' | 'mapa'; precisao_m: number | null;
+  local: string | null; km: number | null; observacao: string | null;
+}
+export function useViagemPontos() {
+  return useQuery({
+    queryKey: ['viagens', 'pontos'],
+    queryFn: async () => {
+      const data = await fetchAllRows<any>(() => supabase.from('viagem_pontos')
+        .select('id, viagem_id, tipo, registrado_em, latitude, longitude, fonte, precisao_m, local, km, observacao')
+        .order('registrado_em', { ascending: true })
+        .order('id', { ascending: true }));
+      return data as ViagemPonto[];
+    },
+  });
+}
+export interface NovoPonto {
+  viagem_id: string; tipo: TipoPonto; quando: string; latitude: number; longitude: number;
+  fonte: 'gps' | 'mapa'; local?: string | null; km?: number | null; observacao?: string | null;
+}
+/** Grava o ponto e, na saída/retorno, muda a situação da viagem — tudo de uma vez no banco. */
+export function useRegistrarPonto() {
+  const { toast } = useToast(); const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: NovoPonto & { msg: string }) => {
+      const { error } = await supabase.rpc('registrar_ponto_viagem', {
+        _viagem_id: p.viagem_id, _tipo: p.tipo, _quando: p.quando, _latitude: p.latitude, _longitude: p.longitude,
+        _fonte: p.fonte, _local: p.local ?? null, _km: p.km ?? null, _observacao: p.observacao ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_d, p) => { qc.invalidateQueries({ queryKey: ['viagens'] }); toast({ title: p.msg }); },
+    onError: (e: Error) => toast({ title: 'Não foi possível registrar', description: friendlyDbError(e), variant: 'destructive' }),
+  });
+}
+export function useApagarPonto() {
+  const { toast } = useToast(); const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from('viagem_pontos').delete().eq('id', id); if (error) throw error; },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['viagens'] }); toast({ title: 'Ponto removido.' }); },
+    onError: (e: Error) => toast({ title: 'Erro ao remover ponto', description: friendlyDbError(e), variant: 'destructive' }),
+  });
+}

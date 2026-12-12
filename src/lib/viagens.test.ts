@@ -46,3 +46,20 @@ describe('viagens', () => {
     expect(statusViagemInfo('xyz').label).toBe('xyz');
   });
 });
+
+describe('trajeto', () => {
+  it('ponto válido e km anterior', async () => {
+    const { pontoValido, kmAnterior } = await import('./viagens');
+    expect(pontoValido({ lat: -10.6, lng: -51.5 })).toBe(true);
+    expect(pontoValido({ lat: 0, lng: 0 })).toBe(false);
+    expect(pontoValido(null)).toBe(false);
+    const pts = [
+      { km: 15000, registrado_em: '2027-01-10T08:00:00Z' },
+      { km: null, registrado_em: '2027-01-10T09:00:00Z' },
+      { km: 15080, registrado_em: '2027-01-10T10:00:00Z' },
+    ];
+    expect(kmAnterior(pts, '2027-01-10T09:30:00Z')).toBe(15000);
+    expect(kmAnterior(pts, '2027-01-10T11:00:00Z')).toBe(15080);
+    expect(kmAnterior([], '2027-01-10T11:00:00Z')).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 -- Frota etapa 3a: viagens com pedido → aprovação → saída → chegada (dados fictícios).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(35);
 
 insert into private.secrets (name, value) values ('cpf_encryption_key', 'chave-de-teste-ci') on conflict (name) do nothing;
 
@@ -88,18 +88,49 @@ select throws_ok($$ update public.viagens set status = 'recusada' where id = '27
 
 -- Saída bloqueada com manutenção em aberto
 insert into public.viagens (id, machinery_id, status, finalidade, saida_prevista, retorno_previsto)
-  values ('27000000-0000-0000-0000-0000000000f3', '27000000-0000-0000-0000-000000000002', 'programada', 'Van', '2027-02-01 08:00-04', '2027-02-01 12:00-04');
-select throws_ok($$ update public.viagens set status = 'em_andamento' where id = '27000000-0000-0000-0000-0000000000f3' $$,
+  values ('27000000-0000-0000-0000-0000000000f3', '27000000-0000-0000-0000-000000000002', 'programada', 'Van', '2026-01-01 08:00-04', '2026-01-01 23:00-04');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'saida', '2026-01-01 08:05-04', -10.64, -51.57, 'gps', 8, 'Garagem', 15000) $$,
   '23514', null, 'veículo em manutenção NÃO sai');
+select is((select count(*)::int from public.viagem_pontos where viagem_id = '27000000-0000-0000-0000-0000000000f3'), 0,
+  'saída recusada não deixa ponto gravado (tudo ou nada)');
 update public.machinery_maintenance set ended_at = now() where id = '27000000-0000-0000-0000-0000000000d1';
-select lives_ok($$ update public.viagens set status = 'em_andamento', km_saida = 15000 where id = '27000000-0000-0000-0000-0000000000f3' $$,
-  'com a manutenção finalizada, o veículo sai');
-select ok((select saida_em is not null from public.viagens where id = '27000000-0000-0000-0000-0000000000f3'), 'saída guarda a hora');
-select throws_ok($$ update public.viagens set km_chegada = 14000 where id = '27000000-0000-0000-0000-0000000000f3' $$,
+
+-- Viagem nova não sai sem o ponto no mapa
+select throws_ok($$ update public.viagens set status = 'em_andamento' where id = '27000000-0000-0000-0000-0000000000f3' $$,
+  '23514', null, 'saída sem ponto no mapa é recusada');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'parada', '2026-01-01 09:00-04', -10.7, -51.6) $$,
+  '23514', null, 'parada antes de registrar a saída é recusada');
+select lives_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'saida', '2026-01-01 08:05-04', -10.64, -51.57, 'gps', 8, 'Garagem', 15000) $$,
+  'saída com ponto (GPS) e km');
+select is((select status || ' ' || km_saida::float || ' ' || (saida_em = '2026-01-01 08:05-04') from public.viagens where id = '27000000-0000-0000-0000-0000000000f3'),
+  'em_andamento 15000 true', 'saída muda a viagem para em andamento com hora e km');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'parada', '2026-01-01 07:00-04', -10.7, -51.6) $$,
+  '23514', null, 'ponto com hora antes da saída é recusado');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'parada', '2026-01-01 10:00-04', -10.7, -51.6, 'mapa', null, 'Posto', 14900) $$,
+  '23514', null, 'km menor que o do ponto anterior é recusado');
+select lives_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'parada', '2026-01-01 10:00-04', -10.7, -51.6, 'mapa', null, 'Posto', 15080) $$,
+  'parada com ponto no mapa');
+select lives_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'destino', '2026-01-01 12:00-04', -15.6, -56.1, 'gps', 15, 'Cuiabá') $$,
+  'chegada ao destino');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'destino', '2026-01-01 12:30-04', -15.6, -56.1) $$,
+  '23505', null, 'só um ponto de destino por viagem');
+select throws_ok($$ insert into public.viagem_pontos (viagem_id, tipo, latitude, longitude) values ('27000000-0000-0000-0000-0000000000f3', 'parada', 0, 0) $$,
+  '23514', null, 'ponto 0,0 (sem localização) é recusado');
+select throws_ok($$ delete from public.viagem_pontos where viagem_id = '27000000-0000-0000-0000-0000000000f3' and tipo = 'saida' $$,
+  '23514', null, 'ponto de saída não pode ser apagado');
+select throws_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'retorno', '2026-01-01 20:00-04', -10.64, -51.57, 'gps', 5, 'Garagem', 14000) $$,
   '23514', null, 'km da chegada menor que o da saída é recusado');
-select lives_ok($$ update public.viagens set status = 'concluida', km_chegada = 15230 where id = '27000000-0000-0000-0000-0000000000f3' $$,
-  'chegada com km registra a conclusão');
-select ok((select chegada_em is not null from public.viagens where id = '27000000-0000-0000-0000-0000000000f3'), 'chegada guarda a hora');
+select lives_ok($$ select public.registrar_ponto_viagem('27000000-0000-0000-0000-0000000000f3', 'retorno', '2026-01-01 20:00-04', -10.64, -51.57, 'gps', 5, 'Garagem', 15230) $$,
+  'retorno com ponto e km conclui a viagem');
+select is((select status || ' ' || km_chegada::float || ' ' || (chegada_em = '2026-01-01 20:00-04') from public.viagens where id = '27000000-0000-0000-0000-0000000000f3'),
+  'concluida 15230 true', 'retorno grava hora e km de chegada');
+select is((select string_agg(tipo, ',' order by registrado_em) from public.viagem_pontos where viagem_id = '27000000-0000-0000-0000-0000000000f3'),
+  'saida,parada,destino,retorno', 'trajeto completo em ordem');
+update public.viagens set km_chegada = 15240 where id = '27000000-0000-0000-0000-0000000000f3';
+select is((select km::float from public.viagem_pontos where viagem_id = '27000000-0000-0000-0000-0000000000f3' and tipo = 'retorno'),
+  15240::float, 'corrigir o km da viagem acompanha o ponto de retorno');
+select throws_ok($$ update public.viagem_pontos set latitude = -11 where viagem_id = '27000000-0000-0000-0000-0000000000f3' and tipo = 'parada' $$,
+  '23514', null, 'viagem encerrada: trajeto não muda');
 reset role;
 
 select * from finish();

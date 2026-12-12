@@ -242,6 +242,8 @@ jobs:
           # Viagem (etapa 3a): aprovada por quem agendou, com saída/chegada e km
           vg=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || v.km_saida::float || ' ' || v.km_chegada::float || ' ' || (v.aprovado_por is not null) || ' ' || (v.saida_em is not null and v.chegada_em is not null) from public.viagens v where v.finalidade = 'Reunião E2E'")
           echo "viagem: $vg"; test "$vg" = "concluida 15300 15450 true true"
+          tr=$(psql "$LOCAL_DB" -Atc "select string_agg(p.tipo || ':' || p.fonte, ',' order by p.registrado_em, p.created_at) || ' ' || bool_and(p.latitude <> 0) from public.viagem_pontos p join public.viagens v on v.id = p.viagem_id where v.finalidade = 'Reunião E2E'")
+          echo "trajeto: $tr"; test "$tr" = "saida:gps,parada:mapa,destino:gps,retorno:gps true"
 
       - name: Desligar
         if: always()

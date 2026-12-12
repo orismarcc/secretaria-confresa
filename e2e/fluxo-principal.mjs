@@ -194,20 +194,48 @@ try {
     && await dC.getByRole('button', { name: 'Agendar (aprovada)' }).isDisabled().catch(() => false),
     'Viagens: mesmo veículo no mesmo horário é bloqueado');
   await dC.getByRole('button', { name: 'Cancelar' }).click();
-  await pa.getByRole('button', { name: 'Registrar saída' }).first().click();
-  const dS = pa.getByRole('dialog').filter({ hasText: 'Registrar saída' });
-  await dS.locator('#reg-km').fill('15.300');
+  // GPS simulado do aparelho do escritório (Confresa)
+  await adm.grantPermissions(['geolocation']);
+  await adm.setGeolocation({ latitude: -10.6436, longitude: -51.5689 });
+  const ponto = async (botao, titulo, { gps = true, kmTxt = '' } = {}) => {
+    await pa.getByRole('button', { name: botao }).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await pa.getByRole('button', { name: botao }).first().click();
+    const d = pa.getByRole('dialog').filter({ hasText: titulo });
+    await d.waitFor({ timeout: 15000 });
+    if (gps) {
+      await d.getByRole('button', { name: /Usar GPS/ }).click();
+    } else {
+      await d.getByRole('button', { name: /Marcar no mapa/ }).click();
+      const m = pa.getByRole('dialog').filter({ hasText: 'Procurar no mapa' });
+      await m.waitFor({ timeout: 15000 });
+      await pa.waitForTimeout(800);
+      await m.locator('.leaflet-container').click({ position: { x: 200, y: 150 } });
+      await m.getByRole('button', { name: 'Usar este ponto' }).click();
+    }
+    await d.getByTestId('ponto-marcado').waitFor({ timeout: 15000 }).catch(() => {});
+    if (kmTxt) await d.locator('#reg-km').fill(kmTxt);
+    return d;
+  };
+  const dS = await ponto('Registrar saída', 'Registrar saída', { kmTxt: '15.300' });
+  ok(/GPS/.test(await dS.getByTestId('ponto-marcado').innerText().catch(() => '')), 'Viagens: saída com ponto do GPS');
   await dS.getByRole('button', { name: 'Confirmar saída' }).click();
-  await pa.getByRole('button', { name: 'Registrar chegada' }).first().waitFor({ timeout: 15000 }).catch(() => {});
-  await pa.getByRole('button', { name: 'Registrar chegada' }).first().click();
-  const dCh = pa.getByRole('dialog').filter({ hasText: 'Registrar chegada' });
-  await dCh.locator('#reg-km').fill('15.250');
-  ok(await dCh.getByText(/não pode ser menor que o da saída/).isVisible().catch(() => false), 'Viagens: km da chegada menor que o da saída é recusado');
+  const dP = await ponto('Parada', 'Registrar parada', { gps: false });
+  ok(/marcado no mapa/.test(await dP.getByTestId('ponto-marcado').innerText().catch(() => '')), 'Viagens: parada com ponto marcado no mapa');
+  await dP.locator('#reg-local').fill('Posto E2E');
+  await dP.getByRole('button', { name: 'Confirmar parada' }).click();
+  const dD = await ponto('Chegou ao destino', 'Registrar chegada ao destino');
+  await dD.getByRole('button', { name: 'Confirmar chegada ao destino' }).click();
+  const dCh = await ponto('Registrar retorno', 'Registrar retorno', { kmTxt: '15.250' });
+  ok(await dCh.getByText(/não pode ser menor que o já registrado/).isVisible().catch(() => false), 'Viagens: km do retorno menor que o da saída é recusado');
   await dCh.locator('#reg-km').fill('15.450');
-  await dCh.getByRole('button', { name: 'Confirmar chegada' }).click();
-  await pa.getByText(/Chegada registrada/).first().waitFor({ timeout: 15000 }).catch(() => {});
+  await dCh.getByRole('button', { name: 'Confirmar retorno' }).click();
+  await pa.getByText(/Retorno registrado/).first().waitFor({ timeout: 15000 }).catch(() => {});
   await pa.getByRole('tab', { name: /Histórico/ }).click();
   ok(await pa.getByText(/150 km rodados/).first().isVisible().catch(() => false), 'Viagens: concluída no Histórico com 150 km rodados');
+  await pa.getByRole('button', { name: /Trajeto \(4\)/ }).first().click().catch(() => {});
+  ok(await pa.getByRole('dialog').filter({ hasText: 'Trajeto' }).locator('.leaflet-container').isVisible().catch(() => false)
+    && await pa.getByText('Parada · Posto E2E').isVisible().catch(() => false), 'Viagens: trajeto com 4 pontos no mapa');
+  await pa.keyboard.press('Escape');
   await pa.goto(`${BASE}/frota`);
   await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
   await cardCam().waitFor({ timeout: 15000 }).catch(() => {});
