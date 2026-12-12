@@ -272,9 +272,11 @@ try {
     return true;
   };
   ok(await etapaCel('Registrar saída', 'Confirmar saída', true), 'Celular: saída exige a foto do odômetro');
-  await pm.getByText('Em viagem').first().waitFor({ timeout: 20000 }).catch(() => {});
+  await pm.getByRole('button', { name: 'Cheguei ao destino' }).waitFor({ timeout: 20000 }).catch(() => {});
+  await pm.waitForTimeout(1500);
   await pm.getByTestId('aguardando-envio').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
-  ok(await pm.getByRole('button', { name: 'Cheguei ao destino' }).isVisible().catch(() => false), 'Celular: saída enviada, viagem em andamento');
+  ok(await pm.getByRole('button', { name: 'Cheguei ao destino' }).isVisible().catch(() => false)
+    && !(await pm.getByTestId('aguardando-envio').isVisible().catch(() => false)), 'Celular: saída enviada, viagem em andamento');
   // Sem sinal: destino e retorno ficam guardados no aparelho
   await mot.setOffline(true);
   await etapaCel('Cheguei ao destino', 'Confirmar chegada ao destino', false);
