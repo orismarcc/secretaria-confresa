@@ -248,7 +248,7 @@ export function ViagensTab() {
     const paradas = pts.filter((p) => p.tipo === 'parada').length;
     const faltaKm = pts.some((p) => p.foto_path && ((p.tipo === 'saida' && v.km_saida == null) || (p.tipo === 'retorno' && v.km_chegada == null)));
     return (
-      <div className={cn('rounded-xl border bg-card p-4 flex flex-col gap-2 shadow-sm', v.status === 'em_andamento' && 'border-amber-300 bg-amber-50/40 dark:bg-amber-500/5')}>
+      <div data-testid="cartao-viagem" className={cn('rounded-xl border bg-card p-4 flex flex-col gap-2 shadow-sm', v.status === 'em_andamento' && 'border-amber-300 bg-amber-50/40 dark:bg-amber-500/5')}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-semibold text-sm truncate">{veiculoNome(v)}</p>

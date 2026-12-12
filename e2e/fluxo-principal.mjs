@@ -187,8 +187,8 @@ try {
   await pa.goto(`${BASE}/frota?aba=viagens`);
   const dV = await novaViagem('Reunião E2E');
   await dV.getByRole('button', { name: 'Agendar (aprovada)' }).click();
-  await pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).waitFor({ timeout: 15000 }).catch(() => {});
-  ok(await pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).isVisible().catch(() => false), 'Viagens: agendada aparece na Agenda');
+  await pa.locator('[data-testid="cartao-viagem"]').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await pa.locator('[data-testid="cartao-viagem"]').filter({ hasText: 'Reunião E2E' }).getByRole('button', { name: 'Registrar saída' }).isVisible().catch(() => false), 'Viagens: agendada aparece na Agenda');
   const dC = await novaViagem('Conflito E2E');
   ok(await dC.getByText(/já tem viagem aprovada nesse horário/).isVisible().catch(() => false)
     && await dC.getByRole('button', { name: 'Agendar (aprovada)' }).isDisabled().catch(() => false),
@@ -198,7 +198,7 @@ try {
   await adm.grantPermissions(['geolocation']);
   await adm.setGeolocation({ latitude: -10.6436, longitude: -51.5689 });
   // Cartão da viagem do escritório (a Agenda também tem a viagem do motorista de teste).
-  const cardViagem = () => pa.locator('div.rounded-xl.border.bg-card').filter({ hasText: 'Reunião E2E' });
+  const cardViagem = () => pa.locator('[data-testid="cartao-viagem"]').filter({ hasText: 'Reunião E2E' });
   const ponto = async (botao, titulo, { gps = true, kmTxt = '' } = {}) => {
     await cardViagem().getByRole('button', { name: botao }).first().waitFor({ timeout: 15000 }).catch(() => {});
     await cardViagem().getByRole('button', { name: botao }).first().click();
